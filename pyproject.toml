@@ -1,0 +1,25 @@
+[project]
+name = "genai-chatbot"
+version = "0.1.0"
+description = "A dynamic knowledge base chatbot"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.110.0",
+    "uvicorn>=0.29.0",
+    "sqlalchemy>=2.0.29",
+    "psycopg2-binary>=2.9.9",
+    "alembic>=1.13.1",
+    "faiss-cpu>=1.8.0",
+    "sentence-transformers>=2.6.1",
+    "pymupdf>=1.24.1",
+    "beautifulsoup4>=4.12.3",
+    "streamlit>=1.33.0",
+    "apscheduler>=3.10.4",
+    "python-dotenv>=1.0.1",
+    "pyyaml>=6.0.1",
+    "httpx>=0.27.0",
+]
+
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
