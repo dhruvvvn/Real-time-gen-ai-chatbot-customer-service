@@ -60,6 +60,29 @@ class VisionConfig:
     upload_dir: str = "data/uploads"
 
 @dataclass
+class SentimentConfig:
+    """Task 5 - sentiment analysis settings."""
+    enabled: bool = True
+    model_name: str = os.getenv("SENTIMENT_MODEL", "cardiffnlp/twitter-xlm-roberta-base-sentiment")
+    use_model: bool = True            # False -> lexicon only (fast, offline)
+    escalation_streak: int = 2        # consecutive negative turns before a human hand-off is offered
+    high_intensity: float = 0.75      # intensity at/above which negative replies switch to apology mode
+    history_window: int = 6
+
+@dataclass
+class MultilingualConfig:
+    """Task 6 - multilingual conversation settings."""
+    enabled: bool = True
+    supported_languages: list = field(default_factory=lambda: ["en", "hi", "es", "fr", "hinglish"])
+    pivot_language: str = "en"
+    translator_backend: str = os.getenv("TRANSLATOR_BACKEND", "nllb")   # nllb | opus | none
+    nllb_model: str = "facebook/nllb-200-distilled-600M"
+    opus_model_pattern: str = "Helsinki-NLP/opus-mt-{src}-{tgt}"
+    generation_mode: str = "pivot"    # pivot: answer in English then translate | direct: LLM answers in target language
+    detection_confidence: float = 0.60
+    protected_terms: list = field(default_factory=lambda: ["SmartWidget Pro", "SmartWidget"])
+
+@dataclass
 class Settings:
     app: AppConfig = field(default_factory=AppConfig)
     database: DatabaseConfig = field(default_factory=DatabaseConfig)
@@ -69,11 +92,16 @@ class Settings:
     ingestion: IngestionConfig = field(default_factory=IngestionConfig)
     retrieval: RetrievalConfig = field(default_factory=RetrievalConfig)
     vision: VisionConfig = field(default_factory=VisionConfig)
+    sentiment: SentimentConfig = field(default_factory=SentimentConfig)
+    multilingual: MultilingualConfig = field(default_factory=MultilingualConfig)
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 def load_settings(config_path: str = "config/settings.yaml") -> Settings:
     settings = Settings()
-    if os.path.exists(config_path):
-        with open(config_path, "r") as f:
+    resolved_config = config_path if os.path.exists(config_path) else os.path.join(PROJECT_ROOT, config_path)
+    if os.path.exists(resolved_config):
+        with open(resolved_config, "r", encoding="utf-8") as f:
             data = yaml.safe_load(f)
             if data:
                 if "app" in data:
@@ -92,6 +120,19 @@ def load_settings(config_path: str = "config/settings.yaml") -> Settings:
                     settings.retrieval = RetrievalConfig(**data["retrieval"])
                 if "vision" in data:
                     settings.vision = VisionConfig(**data["vision"])
+                if "sentiment" in data:
+                    settings.sentiment = SentimentConfig(**{k: v for k, v in data["sentiment"].items() if hasattr(SentimentConfig, k)})
+                if "multilingual" in data:
+                    settings.multilingual = MultilingualConfig(**{
+                        k: v for k, v in data["multilingual"].items()
+                        if k in MultilingualConfig.__dataclass_fields__
+                    })
+    if not os.path.isabs(settings.faiss.index_path) and not os.path.exists(settings.faiss.index_path):
+        candidate = os.path.join(PROJECT_ROOT, settings.faiss.index_path)
+        if os.path.exists(os.path.dirname(candidate)):
+            settings.faiss.index_path = candidate
+    if not os.path.isabs(settings.vision.upload_dir) and not os.path.exists(settings.vision.upload_dir):
+        settings.vision.upload_dir = os.path.join(PROJECT_ROOT, settings.vision.upload_dir)
     return settings
 
 settings = load_settings()

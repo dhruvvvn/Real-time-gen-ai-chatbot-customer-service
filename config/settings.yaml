@@ -34,3 +34,24 @@ vision:
   max_image_size_mb: 5
   max_dimension: 2048
   upload_dir: "data/uploads"
+
+# Task 5 - Sentiment-aware responses
+sentiment:
+  enabled: true
+  model_name: "cardiffnlp/twitter-xlm-roberta-base-sentiment"
+  use_model: true            # false = lexicon-only fallback (no download needed)
+  escalation_streak: 2       # consecutive negative turns before offering a human agent
+  high_intensity: 0.75
+  history_window: 6
+
+# Task 6 - Multilingual conversations (Hindi, Spanish, French, Hinglish + English)
+multilingual:
+  enabled: true
+  supported_languages: ["en", "hi", "es", "fr", "hinglish"]
+  pivot_language: "en"
+  translator_backend: "nllb"   # nllb | opus | none
+  nllb_model: "facebook/nllb-200-distilled-600M"
+  opus_model_pattern: "Helsinki-NLP/opus-mt-{src}-{tgt}"
+  generation_mode: "pivot"     # pivot = reason in English, translate answer | direct = LLM writes target language
+  detection_confidence: 0.60
+  protected_terms: ["SmartWidget Pro", "SmartWidget"]

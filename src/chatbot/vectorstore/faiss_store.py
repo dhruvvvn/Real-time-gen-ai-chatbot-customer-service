@@ -42,10 +42,12 @@ class FaissStore:
             
         # Ensure vectors are float32 and contiguous
         vectors = np.ascontiguousarray(vectors, dtype=np.float32)
+        if vectors.ndim == 1:
+            vectors = vectors.reshape(1, -1)
         ids_array = np.array(ids, dtype=np.int64)
         
         self.index.add_with_ids(vectors, ids_array)
-        logger.debug(f"Added {len(vectors)} vectors to FAISS. New total: {self.index.ntotal}")
+        logger.debug(f"Added {len(vectors)} vectors to FAISS. New total: {self.count}")
 
     def remove_vectors(self, ids: List[int]) -> int:
         """Remove vectors by their IDs. Returns number of vectors removed."""
@@ -78,26 +80,28 @@ class FaissStore:
 
     @property
     def count(self) -> int:
-        return self.index.ntotal
+        return self.index.ntotal if self.index is not None else 0
 
     def save(self) -> None:
         """Persist index and metadata to disk."""
+        if self.index is None:
+            return
         os.makedirs(os.path.dirname(self.index_path), exist_ok=True)
         faiss.write_index(self.index, self.index_path)
         
         meta = {
             "dimension": self.dimension,
-            "ntotal": self.index.ntotal,
+            "ntotal": self.count,
             "embedding_model": settings.embeddings.model_name
         }
         with open(self.meta_path, 'w') as f:
             json.dump(meta, f)
             
-        logger.info(f"Saved FAISS index ({self.index.ntotal} vectors) to {self.index_path}")
+        logger.info(f"Saved FAISS index ({self.count} vectors) to {self.index_path}")
 
     @property
     def total_vectors(self) -> int:
-        return self.index.ntotal
+        return self.count
 
 
 def verify_consistency(store: FaissStore, db_session) -> dict:

@@ -6,6 +6,7 @@ engine = create_engine(
     settings.database.url,
     pool_size=settings.database.pool_size,
     max_overflow=settings.database.max_overflow,
+    connect_args={"connect_timeout": 3} if settings.database.url.startswith("postgresql") else {},
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

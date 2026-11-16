@@ -10,10 +10,10 @@ class ChunkData:
     metadata: Dict[str, Any] = field(default_factory=dict)
 
 class TextChunker:
-    def __init__(self):
-        self.chunk_size = settings.ingestion.chunk_size
-        self.chunk_overlap = settings.ingestion.chunk_overlap
-        self.min_chunk_size = settings.ingestion.min_chunk_size
+    def __init__(self, chunk_size: int = None, chunk_overlap: int = None, min_chunk_size: int = None):
+        self.chunk_size = chunk_size if chunk_size is not None else settings.ingestion.chunk_size
+        self.chunk_overlap = chunk_overlap if chunk_overlap is not None else settings.ingestion.chunk_overlap
+        self.min_chunk_size = min_chunk_size if min_chunk_size is not None else settings.ingestion.min_chunk_size
 
     def chunk(self, text: str, base_metadata: Dict[str, Any] = None) -> List[ChunkData]:
         if not text:

@@ -1,6 +1,6 @@
+import os
 from typing import List, Union
 import numpy as np
-from sentence_transformers import SentenceTransformer
 from chatbot.config import settings
 
 class EmbeddingEncoder:
@@ -12,10 +12,17 @@ class EmbeddingEncoder:
             cls._instance = super(EmbeddingEncoder, cls).__new__(cls)
         return cls._instance
 
-    def _get_model(self) -> SentenceTransformer:
+    def _get_model(self):
         if self._model is None:
+            from sentence_transformers import SentenceTransformer
             model_name = settings.embeddings.model_name
-            self._model = SentenceTransformer(model_name)
+            try:
+                self._model = SentenceTransformer(
+                    model_name,
+                    local_files_only=os.getenv("HF_HUB_OFFLINE", "0") == "1",
+                )
+            except Exception:
+                self._model = SentenceTransformer(model_name, local_files_only=True)
         return self._model
 
     def encode(self, texts: Union[str, List[str]]) -> np.ndarray:

@@ -3,5 +3,20 @@
 __pycache__/
 *.py[cod]
 data/faiss_indexes/
+data/domain_indexes/
 data/logs/
 data/uploads/
+
+# Documentation and feedback files
+docss/
+*INDUSTRY*FEEDBACK*
+*Marks from Industry*
+*.docx
+~$*.docx
+*qwen*
+*Qwen*
+*task1*dynamic*knowledge*base*
+task1.dynamic knowledge base.md
+task1_dynamic_knowledge_base.md
+data/raw/
+data/processed/

@@ -60,5 +60,7 @@ class Retriever:
             # Sort by score descending (as DB fetch might not preserve order)
             results.sort(key=lambda x: x.score, reverse=True)
             return results
+        except Exception:
+            return []
         finally:
             db.close()

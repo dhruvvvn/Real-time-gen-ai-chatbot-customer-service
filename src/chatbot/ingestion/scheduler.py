@@ -11,14 +11,19 @@ class IngestionScheduler:
         self.scheduler = BackgroundScheduler()
         self.jobs = {}
 
+    @property
+    def running(self) -> bool:
+        return bool(getattr(self.scheduler, "running", False))
+
     def start(self):
         self._schedule_active_sources()
         self.scheduler.start()
         logger.info("Ingestion scheduler started.")
 
     def stop(self):
-        self.scheduler.shutdown()
-        logger.info("Ingestion scheduler stopped.")
+        if self.running:
+            self.scheduler.shutdown(wait=False)
+            logger.info("Ingestion scheduler stopped.")
 
     def _schedule_active_sources(self):
         db = next(get_session())

@@ -1,0 +1,13 @@
+{
+  "include": [
+    "src",
+    "api",
+    "tests",
+    "scripts"
+  ],
+  "extraPaths": [
+    ".",
+    "src"
+  ],
+  "pythonVersion": "3.10"
+}

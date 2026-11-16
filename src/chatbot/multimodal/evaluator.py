@@ -1,13 +1,14 @@
 import re
+from chatbot.multilingual.context import localized_clarification
 
 
 class MultimodalEvaluator:
-    def evaluate_ambiguity(self, query: str, image_desc: str | None = None) -> str | None:
+    def evaluate_ambiguity(self, query: str, image_desc: str | None = None, lang: str = "en") -> str | None:
         text = (image_desc or "").lower()
         if image_desc is None and re.search(r"\b(what is this|identify|shown|in this image)\b", query.lower()):
-            return "Please upload an image so I can identify or inspect it."
+            return localized_clarification("missing_image", lang)
         if any(term in text for term in ("blurry", "unclear", "cannot see", "can't see")):
-            return "The image is unclear. Please upload a sharper, better-lit image."
+            return localized_clarification("unclear_image", lang)
         return None
 
     def detect_conflict(self, query: str, image_desc: str | None) -> str | None:

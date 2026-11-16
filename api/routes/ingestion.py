@@ -1,8 +1,13 @@
 from fastapi import APIRouter, BackgroundTasks, HTTPException
-from api.schemas import IngestionRunResponse, TriggerRequest, TriggerResponse
+from api.schemas import (
+    IngestionRunResponse,
+    IngestionStatusResponse,
+    SourceResponse,
+    TriggerRequest,
+    TriggerResponse,
+)
 from chatbot.db.engine import get_session
 from chatbot.db.models import Source, IngestionRun, Document, Chunk
-from api.schemas import IngestionStatusResponse, SourceResponse
 from chatbot.ingestion.pipeline import IngestionPipeline
 
 router = APIRouter()

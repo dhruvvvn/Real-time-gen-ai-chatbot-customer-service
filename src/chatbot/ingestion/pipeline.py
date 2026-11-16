@@ -22,14 +22,19 @@ class IngestionPipeline:
     def run(self):
         db = next(get_session())
         
-        # Try to acquire advisory lock to prevent concurrent ingestion for this source
-        # Lock ID: 100000 + source_id
+        is_postgres = False
+        try:
+            is_postgres = bool(db.bind and db.bind.dialect.name == "postgresql")
+        except Exception:
+            pass
+
         lock_id = 100000 + self.source_id
-        result = db.execute(text(f"SELECT pg_try_advisory_lock({lock_id})")).scalar()
-        if not result:
-            logger.warning(f"Ingestion for source {self.source_id} is already running.")
-            db.close()
-            return
+        if is_postgres:
+            result = db.execute(text(f"SELECT pg_try_advisory_lock({lock_id})")).scalar()
+            if not result:
+                logger.warning(f"Ingestion for source {self.source_id} is already running.")
+                db.close()
+                return
 
         run_record = None
         try:
@@ -172,13 +177,22 @@ class IngestionPipeline:
         except Exception as e:
             logger.exception("Ingestion failed")
             if run_record:
-                db.rollback()
-                run_record.status = 'failed'
-                run_record.error_message = str(e)
-                run_record.completed_at = datetime.utcnow()
-                db.commit()
+                try:
+                    db.rollback()
+                    failed_run = db.query(IngestionRun).filter(IngestionRun.id == run_record.id).first()
+                    if failed_run:
+                        failed_run.status = 'failed'
+                        failed_run.error_message = str(e)
+                        failed_run.completed_at = datetime.utcnow()
+                        db.commit()
+                except Exception as rollback_err:
+                    logger.error(f"Failed to record run failure: {rollback_err}")
         finally:
-            db.execute(text(f"SELECT pg_advisory_unlock({lock_id})"))
+            if is_postgres:
+                try:
+                    db.execute(text(f"SELECT pg_advisory_unlock({lock_id})"))
+                except Exception:
+                    pass
             db.close()
 
     def _process_document_chunks(self, db, doc: Document, raw_content: str):

@@ -8,9 +8,9 @@ logger = logging.getLogger(__name__)
 
 class OllamaClient(BaseLLMClient):
     def __init__(self):
-        self.base_url = settings.llm.base_url.rstrip("/")
+        self.base_url = settings.llm.base_url.rstrip("/").replace("localhost", "127.0.0.1", 1)
         self.model = settings.llm.model_name
-        self.timeout = httpx.Timeout(90.0)
+        self.timeout = httpx.Timeout(180.0, connect=10.0)
 
     def generate(self, prompt: str, system: str = None, **kwargs) -> str:
         url = f"{self.base_url}/api/generate"
@@ -19,8 +19,8 @@ class OllamaClient(BaseLLMClient):
             "model": self.model,
             "prompt": prompt,
             "stream": False,
-            "keep_alive": "10m",
-            "options": {"num_predict": 180, "num_ctx": 2048},
+            "keep_alive": "30m",
+            "options": {"num_predict": 220, "num_ctx": 2048},
         }
         
         if system:
@@ -34,9 +34,9 @@ class OllamaClient(BaseLLMClient):
                 response.raise_for_status()
                 data = response.json()
                 return data.get("response", "")
-        except httpx.HTTPError as e:
+        except Exception as e:
             logger.error(f"Ollama API error: {e}")
-            raise Exception(f"Failed to communicate with local LLM: {e}")
+            raise RuntimeError(f"Failed to communicate with local LLM: {e}") from e
 
     def generate_with_image(self, prompt: str, base64_image: str) -> str:
         payload = {
@@ -50,6 +50,6 @@ class OllamaClient(BaseLLMClient):
                 response = client.post(f"{self.base_url}/api/generate", json=payload)
                 response.raise_for_status()
                 return response.json().get("response", "")
-        except httpx.HTTPError as e:
+        except Exception as e:
             logger.error(f"Ollama vision API error: {e}")
-            raise Exception(f"Failed to communicate with local vision model: {e}")
+            raise RuntimeError(f"Failed to communicate with local vision model: {e}") from e
