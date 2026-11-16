@@ -13,7 +13,7 @@ set "TRANSFORMERS_OFFLINE=1"
 set "PYTHONPATH=%CD%\src;%CD%"
 
 rem Clear only the project's fixed local ports. This prevents stale API/UI processes.
-for %%P in (8000 8501 8502) do (
+for %%P in (8000 5173 8501 8502) do (
     for /f "tokens=5" %%I in ('netstat -ano ^| findstr /r /c:":%%P .*LISTENING"') do taskkill /PID %%I /F >nul 2>&1
 )
 
@@ -37,7 +37,7 @@ echo ERROR: API did not become healthy. Read the GenAI API window.
 exit /b 1
 
 :api_ready
-echo Starting UI at http://127.0.0.1:8501 ...
-start "GenAI UI" powershell.exe -NoExit -Command "Set-Location -LiteralPath '%CD%'; & '%PY%' -m streamlit run ui/app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true --server.enableCORS false --server.enableXsrfProtection false"
-echo Ready. Open http://127.0.0.1:8501 in any browser.
+echo Starting React Frontend at http://127.0.0.1:5173 ...
+start "GenAI React UI" powershell.exe -NoExit -Command "Set-Location -LiteralPath '%CD%\frontend'; if (-not (Test-Path 'node_modules')) { npm install }; npm run dev"
+echo Ready. Open http://127.0.0.1:5173 in any browser.
 endlocal & exit /b 0

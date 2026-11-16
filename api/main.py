@@ -9,6 +9,7 @@ for _p in (_root, os.path.join(_root, 'src')):
 
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 import httpx
 from sqlalchemy import text
 from chatbot.db.engine import engine
@@ -54,6 +55,14 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="GenAI Chatbot API", version="0.2.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(knowledge.router, prefix="/api/v1/knowledge", tags=["knowledge"])
 app.include_router(knowledge.router, prefix="/api/v1", tags=["knowledge"])
