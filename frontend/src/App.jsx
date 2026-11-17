@@ -1,26 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import { fetchHealth } from './api.js';
-import OverviewView from './views/OverviewView.jsx';
-import Task1KnowledgeView from './views/Task1KnowledgeView.jsx';
-import Task2MultimodalView from './views/Task2MultimodalView.jsx';
-import Task3MedicalView from './views/Task3MedicalView.jsx';
-import Task4ArxivView from './views/Task4ArxivView.jsx';
-import Task5SentimentView from './views/Task5SentimentView.jsx';
-import Task6MultilingualView from './views/Task6MultilingualView.jsx';
+import ChatbotWidget from './components/ChatbotWidget.jsx';
+import Icon from './icons.jsx';
+import DepartmentsPage from './pages/DepartmentsPage.jsx';
+import DiagnosticsTriagePage from './pages/DiagnosticsTriagePage.jsx';
+import DoctorsAppointmentPage from './pages/DoctorsAppointmentPage.jsx';
+import HealthLibraryPage from './pages/HealthLibraryPage.jsx';
+import HomePage from './pages/HomePage.jsx';
+import MedicalResearchPage from './pages/MedicalResearchPage.jsx';
+import PatientRelationsPage from './pages/PatientRelationsPage.jsx';
 
-const NAV_ITEMS = [
-  { id: 'overview', icon: '🏥', label: 'Executive Overview', badge: 'Hub' },
-  { id: 'task1', icon: '📚', label: 'Dynamic Knowledge Base', badge: 'Task 1' },
-  { id: 'task2', icon: '🖼️', label: 'Multimodal Vision AI', badge: 'Task 2' },
-  { id: 'task3', icon: '🩺', label: 'Clinical Q&A (MedQuAD)', badge: 'Task 3' },
-  { id: 'task4', icon: '🔬', label: 'arXiv CS Research Expert', badge: 'Task 4' },
-  { id: 'task5', icon: '💬', label: 'Sentiment Support Chat', badge: 'Task 5' },
-  { id: 'task6', icon: '🌐', label: 'Multilingual Assistant', badge: 'Task 6' },
+const SIDEBAR_ITEMS = [
+  { id: 'home', icon: 'home', label: 'Hospital Home' },
+  { id: 'departments', icon: 'heart', label: 'Centres of Excellence' },
+  { id: 'doctors', icon: 'stethoscope', label: 'Doctors & Appointments' },
+  { id: 'diagnostics', icon: 'activity', label: 'Clinical & Visual Triage' },
+  { id: 'library', icon: 'book', label: 'Patient Guides & Policies' },
+  { id: 'research', icon: 'flask', label: 'Medical Research Institute' },
+  { id: 'relations', icon: 'globe', label: 'International & Patient Care' },
 ];
 
 export default function App() {
-  const [activeView, setActiveView] = useState('overview');
+  const [activePage, setActivePage] = useState('home');
+  const [collapsed, setCollapsed] = useState(false);
   const [theme, setTheme] = useState('light');
+  const [chatOpen, setChatOpen] = useState(false);
   const [health, setHealth] = useState(null);
 
   useEffect(() => {
@@ -34,86 +38,134 @@ export default function App() {
       if (mounted) setHealth(h);
     }
     poll();
-    const id = setInterval(poll, 12000);
+    const id = setInterval(poll, 15000);
     return () => {
       mounted = false;
       clearInterval(id);
     };
   }, []);
 
-  const currentNav = NAV_ITEMS.find((item) => item.id === activeView) || NAV_ITEMS[0];
-  const statusClass = health?.status === 'ok' ? 'ok' : health?.status === 'degraded' ? 'degraded' : 'offline';
+  const currentItem = SIDEBAR_ITEMS.find((item) => item.id === activePage) || SIDEBAR_ITEMS[0];
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand-box">
-          <div className="brand-logo">+</div>
-          <div>
-            <div className="brand-title">St. Luke&apos;s GenAI Hub</div>
-            <div className="brand-subtitle">Enterprise RAG · Tasks 1–6</div>
+    <div className="hospital-layout">
+      <aside className={`hosp-sidebar ${collapsed ? 'collapsed' : ''}`}>
+        <div className="sidebar-top">
+          <div className="sidebar-brand">
+            <div className="hospital-emblem">+</div>
+            {!collapsed && (
+              <div className="brand-text-wrap">
+                <span className="brand-name">SEVENSTAR</span>
+                <span className="brand-tagline">Multispecialty Hospital</span>
+              </div>
+            )}
           </div>
+          <button
+            className="collapse-btn"
+            onClick={() => setCollapsed(!collapsed)}
+            title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+            aria-label={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+          >
+            <Icon name={collapsed ? 'chevronRight' : 'chevronLeft'} size={16} />
+          </button>
         </div>
 
-        <div className="nav-section-label">Platform Modules</div>
-        <div className="nav-list">
-          {NAV_ITEMS.map((item) => (
+        <nav className="sidebar-nav">
+          <div className="sidebar-section-title">Hospital Navigation</div>
+          {SIDEBAR_ITEMS.map((item) => (
             <button
               key={item.id}
-              className={`nav-btn ${activeView === item.id ? 'active' : ''}`}
-              onClick={() => setActiveView(item.id)}
+              className={`sidebar-link ${activePage === item.id ? 'active' : ''}`}
+              onClick={() => setActivePage(item.id)}
+              title={item.label}
             >
-              <span>{item.icon}</span>
+              <Icon name={item.icon} size={18} />
               <span>{item.label}</span>
-              <span className="nav-badge">{item.badge}</span>
             </button>
           ))}
-        </div>
+        </nav>
 
-        <div className="sidebar-footer">
-          <div style={{ fontWeight: 600, color: '#e2e8f0', marginBottom: 4 }}>
-            Architecture Stack
-          </div>
-          <div>FastAPI · PostgreSQL · FAISS</div>
-          <div>Okapi BM25 · RRF · XLM-R · NLLB</div>
-          <div style={{ marginTop: 8, opacity: 0.75 }}>48/48 Automated Tests Passing</div>
+        <div className="sidebar-bottom">
+          <button
+            className="theme-toggle-btn"
+            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+            title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
+          >
+            <Icon name={theme === 'light' ? 'moon' : 'sun'} size={17} />
+            <span>{theme === 'light' ? 'Dark Appearance' : 'Light Appearance'}</span>
+          </button>
         </div>
       </aside>
 
-      <div className="main-area">
-        <header className="topbar">
-          <div className="topbar-left">
-            <span style={{ fontSize: '1.2rem' }}>{currentNav.icon}</span>
-            <strong style={{ fontSize: '0.98rem' }}>{currentNav.label}</strong>
-            <span className="badge mono">{currentNav.badge}</span>
+      <div className="hospital-main">
+        <div className="emergency-ribbon">
+          <div className="ribbon-group">
+            <span className="emergency-pill">
+              <Icon name="ambulance" size={13} />
+              <span>24x7 Emergency &amp; Trauma: 0712-6699999 / 108</span>
+            </span>
+            <span className="ribbon-item">
+              <Icon name="pin" size={13} />
+              <span>Great Nag Road, Jagnade Square, Nagpur</span>
+            </span>
           </div>
+          <div className="ribbon-group">
+            <span className="ribbon-item">
+              <Icon name="clock" size={13} />
+              <span>OPD: Mon – Sat, 9:00 AM – 7:00 PM</span>
+            </span>
+            <span className="ribbon-item">
+              <Icon name="shield" size={13} />
+              <span>Clinical Services: {health?.status === 'ok' ? 'Online' : 'Active'}</span>
+            </span>
+          </div>
+        </div>
 
-          <div className="topbar-right">
-            <div className="badge" style={{ gap: 7, padding: '4px 12px' }}>
-              <span className={`status-dot ${statusClass}`} />
-              <span>
-                API: {health?.status ? health.status.toUpperCase() : 'CONNECTING'} · DB: {health?.database || '—'}
-              </span>
-            </div>
-            <button
-              className="btn btn-sm"
-              onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-            >
-              {theme === 'light' ? '🌙 Dark Mode' : '☀️ Light Mode'}
+        <header className="hospital-header">
+          <div className="header-title-block">
+            <h2>{currentItem.label}</h2>
+            <p>SevenStar Multispecialty Hospital &amp; Research Centre · NABH Accredited Tertiary Care</p>
+          </div>
+          <div className="header-actions">
+            <span className="accreditation-badge">
+              <Icon name="shield" size={14} />
+              <span>NABH &amp; NABL Accredited</span>
+            </span>
+            <button className="btn btn-sm btn-primary" onClick={() => setActivePage('doctors')}>
+              <Icon name="calendar" size={14} />
+              <span>Book Appointment</span>
+            </button>
+            <button className="btn btn-sm btn-teal" onClick={() => setChatOpen(true)}>
+              <Icon name="chat" size={14} />
+              <span>Care Assistant</span>
             </button>
           </div>
         </header>
 
-        <main className="page-container">
-          {activeView === 'overview' && <OverviewView health={health} onNavigate={setActiveView} />}
-          {activeView === 'task1' && <Task1KnowledgeView />}
-          {activeView === 'task2' && <Task2MultimodalView />}
-          {activeView === 'task3' && <Task3MedicalView />}
-          {activeView === 'task4' && <Task4ArxivView />}
-          {activeView === 'task5' && <Task5SentimentView />}
-          {activeView === 'task6' && <Task6MultilingualView />}
+        <main className="page-body">
+          {activePage === 'home' && <HomePage onNavigate={setActivePage} onOpenChat={() => setChatOpen(true)} />}
+          {activePage === 'departments' && <DepartmentsPage onNavigate={setActivePage} />}
+          {activePage === 'doctors' && <DoctorsAppointmentPage />}
+          {activePage === 'diagnostics' && <DiagnosticsTriagePage />}
+          {activePage === 'library' && <HealthLibraryPage />}
+          {activePage === 'research' && <MedicalResearchPage />}
+          {activePage === 'relations' && <PatientRelationsPage />}
         </main>
+
+        <footer className="hosp-footer">
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+            <div>
+              <strong style={{ color: '#ffffff' }}>SevenStar Multispecialty Hospital &amp; Research Centre</strong>
+              <div>24x7 Cardiac, Neuro, Trauma, Critical Care &amp; Diagnostic Services</div>
+            </div>
+            <div>
+              Emergency Helpline: 0712-6699999 · Ambulance: 108 · All Clinical Information Verified by NIH &amp; Hospital Protocols
+            </div>
+          </div>
+        </footer>
       </div>
+
+      <ChatbotWidget open={chatOpen} setOpen={setChatOpen} />
     </div>
   );
 }
