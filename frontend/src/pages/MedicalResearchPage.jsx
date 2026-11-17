@@ -135,7 +135,7 @@ export default function MedicalResearchPage() {
     <div>
       <div className="section-heading">
         <div>
-          <h2>SevenStar Institute of Medical &amp; Computational Research</h2>
+          <h2>Sumitra Institute of Medical &amp; Computational Research</h2>
           <p>Search 60,000 peer-reviewed scientific preprints, extract study metrics, and explore topic clusters.</p>
         </div>
         <div style={{ display: 'flex', gap: 6 }}>

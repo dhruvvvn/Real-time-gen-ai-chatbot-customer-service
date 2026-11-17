@@ -37,7 +37,7 @@ export default function HomePage({ onNavigate, onOpenChat }) {
           <span className="hero-kicker">NABH Accredited Multispecialty Tertiary Care</span>
           <h1>Compassionate Clinical Excellence Powered by Advanced Medical Technology</h1>
           <p>
-            SevenStar Multispecialty Hospital &amp; Research Centre brings together world-renowned clinicians,
+            Sumitra Multispecialty Hospital &amp; Research Centre brings together world-renowned clinicians,
             modular operation theatres, 24x7 critical care, and multilingual patient assistance under one roof.
           </p>
           <div className="hero-cta-row">

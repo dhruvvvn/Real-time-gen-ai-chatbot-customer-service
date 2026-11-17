@@ -55,7 +55,7 @@ export default function App() {
             <div className="hospital-emblem">+</div>
             {!collapsed && (
               <div className="brand-text-wrap">
-                <span className="brand-name">SEVENSTAR</span>
+                <span className="brand-name">SUMITRA</span>
                 <span className="brand-tagline">Multispecialty Hospital</span>
               </div>
             )}
@@ -124,7 +124,7 @@ export default function App() {
         <header className="hospital-header">
           <div className="header-title-block">
             <h2>{currentItem.label}</h2>
-            <p>SevenStar Multispecialty Hospital &amp; Research Centre · NABH Accredited Tertiary Care</p>
+            <p>Sumitra Multispecialty Hospital &amp; Research Centre · NABH Accredited Tertiary Care</p>
           </div>
           <div className="header-actions">
             <span className="accreditation-badge">
@@ -155,7 +155,7 @@ export default function App() {
         <footer className="hosp-footer">
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
             <div>
-              <strong style={{ color: '#ffffff' }}>SevenStar Multispecialty Hospital &amp; Research Centre</strong>
+              <strong style={{ color: '#ffffff' }}>Sumitra Multispecialty Hospital &amp; Research Centre</strong>
               <div>24x7 Cardiac, Neuro, Trauma, Critical Care &amp; Diagnostic Services</div>
             </div>
             <div>

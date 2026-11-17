@@ -19,7 +19,7 @@ export default function ChatbotWidget({ open, setOpen }) {
     {
       role: 'assistant',
       content:
-        'Welcome to SevenStar Hospital Digital Care Desk. Ask about visiting hours, appointments, device support, or clinical symptoms in English, Hindi, Hinglish, Spanish, or French.',
+        'Welcome to Sumitra Hospital Digital Care Desk. Ask about visiting hours, appointments, device support, or clinical symptoms in English, Hindi, Hinglish, Spanish, or French.',
     },
   ]);
   const [input, setInput] = useState('');
