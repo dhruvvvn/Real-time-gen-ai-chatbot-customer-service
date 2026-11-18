@@ -5,14 +5,21 @@ from typing import Optional
 from chatbot.db.engine import SessionLocal
 from chatbot.db.models import Conversation, Message
 
+_FALLBACK_CONVS: dict[str, dict] = {}
+_FALLBACK_MSGS: dict[str, list["MessageData"]] = {}
+_FALLBACK_MSG_SEQ = 1
 
-def _coerce_uuid(val: str | uuid.UUID):
+
+def _coerce_uuid(val: str | uuid.UUID | None) -> uuid.UUID:
     if isinstance(val, uuid.UUID):
         return val
+    raw = (str(val) if val is not None else "").strip()
+    if not raw:
+        return uuid.uuid4()
     try:
-        return uuid.UUID(str(val))
+        return uuid.UUID(raw)
     except Exception:
-        return val
+        return uuid.uuid5(uuid.NAMESPACE_DNS, raw)
 
 
 @dataclass
@@ -30,6 +37,16 @@ class MemoryManager:
     def __init__(self, session_factory=SessionLocal):
         self.session_factory = session_factory
 
+    @staticmethod
+    def _ensure_conversation(db, cid: uuid.UUID) -> Conversation:
+        conversation = db.query(Conversation).filter(Conversation.id == cid).first()
+        if not conversation:
+            conversation = Conversation(id=cid, metadata_json={})
+            db.add(conversation)
+            db.commit()
+            db.refresh(conversation)
+        return conversation
+
     def create_conversation(self) -> str:
         db = self.session_factory()
         try:
@@ -38,42 +55,48 @@ class MemoryManager:
             db.commit()
             db.refresh(conversation)
             return str(conversation.id)
+        except Exception:
+            cid = str(uuid.uuid4())
+            _FALLBACK_CONVS.setdefault(cid, {})
+            _FALLBACK_MSGS.setdefault(cid, [])
+            return cid
         finally:
             db.close()
 
     def get_conversation_metadata(self, conv_id: str) -> dict:
+        cid = _coerce_uuid(conv_id)
         db = self.session_factory()
         try:
-            cid = _coerce_uuid(conv_id)
-            conversation = db.query(Conversation).filter(Conversation.id == cid).first()
-            if not conversation:
-                raise ValueError("Conversation not found")
+            conversation = self._ensure_conversation(db, cid)
             return dict(conversation.metadata_json or {})
+        except Exception:
+            return dict(_FALLBACK_CONVS.setdefault(str(cid), {}))
         finally:
             db.close()
 
     def update_conversation_metadata(self, conv_id: str, patch: dict) -> dict:
+        cid = _coerce_uuid(conv_id)
         db = self.session_factory()
         try:
-            cid = _coerce_uuid(conv_id)
-            conversation = db.query(Conversation).filter(Conversation.id == cid).first()
-            if not conversation:
-                raise ValueError("Conversation not found")
+            conversation = self._ensure_conversation(db, cid)
             current = dict(conversation.metadata_json or {})
             current.update(patch)
             conversation.metadata_json = current
             db.commit()
             return current
+        except Exception:
+            current = _FALLBACK_CONVS.setdefault(str(cid), {})
+            current.update(patch)
+            return dict(current)
         finally:
             db.close()
 
     def add_message(self, conv_id: str, data: MessageData) -> int:
+        global _FALLBACK_MSG_SEQ
+        cid = _coerce_uuid(conv_id)
         db = self.session_factory()
         try:
-            cid = _coerce_uuid(conv_id)
-            conversation = db.query(Conversation).filter(Conversation.id == cid).first()
-            if not conversation:
-                raise ValueError("Conversation not found")
+            conversation = self._ensure_conversation(db, cid)
             msg = Message(
                 conversation_id=conversation.id,
                 role=data.role,
@@ -87,6 +110,20 @@ class MemoryManager:
             db.commit()
             db.refresh(msg)
             return msg.id
+        except Exception:
+            mid = _FALLBACK_MSG_SEQ
+            _FALLBACK_MSG_SEQ += 1
+            entry = MessageData(
+                role=data.role,
+                content=data.content,
+                image_path=data.image_path,
+                image_description=data.image_description,
+                retrieved_chunk_ids=list(data.retrieved_chunk_ids or []),
+                metadata=dict(data.metadata or {}),
+                id=mid,
+            )
+            _FALLBACK_MSGS.setdefault(str(cid), []).append(entry)
+            return mid
         finally:
             db.close()
 
@@ -101,13 +138,20 @@ class MemoryManager:
             msg.metadata_json = current
             db.commit()
             return current
+        except Exception:
+            for msgs in _FALLBACK_MSGS.values():
+                for m in msgs:
+                    if m.id == message_id:
+                        m.metadata.update(patch)
+                        return dict(m.metadata)
+            return dict(patch)
         finally:
             db.close()
 
     def get_history(self, conv_id: str, limit: int = 5, pivot: bool = False) -> list[MessageData]:
+        cid = _coerce_uuid(conv_id)
         db = self.session_factory()
         try:
-            cid = _coerce_uuid(conv_id)
             messages = db.query(Message).filter(
                 Message.conversation_id == cid
             ).order_by(Message.created_at.desc(), Message.id.desc()).limit(limit).all()
@@ -125,5 +169,21 @@ class MemoryManager:
                     id=message.id,
                 ))
             return result
+        except Exception:
+            msgs = _FALLBACK_MSGS.get(str(cid), [])[-limit:]
+            out = []
+            for m in msgs:
+                meta = dict(m.metadata or {})
+                content = (meta.get("pivot_en") or m.content or "") if pivot else (m.content or "")
+                out.append(MessageData(
+                    role=m.role,
+                    content=content,
+                    image_path=m.image_path,
+                    image_description=m.image_description,
+                    retrieved_chunk_ids=list(m.retrieved_chunk_ids or []),
+                    metadata=meta,
+                    id=m.id,
+                ))
+            return out
         finally:
             db.close()

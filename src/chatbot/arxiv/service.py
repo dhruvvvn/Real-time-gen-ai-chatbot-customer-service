@@ -173,9 +173,13 @@ class ArxivExpert:
         )
         llm_summary = llm.generate(prompt, system="You summarise research papers faithfully and concisely.",
                                    max_tokens=450)
+        summary_text = llm_summary or (" ".join(extractive) if extractive else p.get("abstract", ""))
+        kp_strings = [k[0] if isinstance(k, (list, tuple)) else str(k) for k in keyphrases]
         out = {"paper": p, "level": level, "llm_summary": llm_summary,
+               "summary": summary_text,
                "summary_mode": "generative" if llm_summary else "extractive",
-               "extractive_summary": extractive, "keyphrases": keyphrases, "extracted": info, "cached": False}
+               "extractive_summary": extractive, "keyphrases": keyphrases,
+               "keyphrases_mmr": kp_strings, "extracted": info, "cached": False}
         self.summary_cache[key] = out
         return out
 
@@ -270,8 +274,8 @@ class ArxivExpert:
         session.history += [{"role": "user", "content": message}, {"role": "assistant", "content": answer}]
         session.history = session.history[-12:]
         return {"session_id": session_id, "answer": answer, "papers": papers, "standalone_query": standalone,
-                "rewrite_method": method, "level": level, "llm_used": llm.available(),
-                "latency_ms": int((time.time() - t0) * 1000)}
+                "rewritten_query": standalone, "rewrite_method": method, "level": level,
+                "llm_used": llm.available(), "latency_ms": int((time.time() - t0) * 1000)}
 
     def _explain(self, msg: str, standalone: str, papers: list[dict], session: Session, level: str,
                  stats_ctx: str = "") -> str:
@@ -338,7 +342,8 @@ class ArxivExpert:
         xy = TSNE(n_components=2, perplexity=min(30, len(hits) // 4), random_state=0, init="pca").fit_transform(reduced)
         return {"query": query, "points": [
             {"x": float(x), "y": float(y), "id": h.record["id"], "title": h.record["title"],
-             "year": h.record["year"], "category": h.record["primary_category"], "rank": r + 1,
+             "year": h.record["year"], "category": h.record["primary_category"],
+             "primary_category": h.record["primary_category"], "rank": r + 1,
              "concepts": ", ".join(h.record.get("concepts", [])[:3])}
             for r, (h, (x, y)) in enumerate(zip(hits, xy))]}
 

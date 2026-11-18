@@ -120,10 +120,11 @@ export default function MedicalResearchPage() {
         {mapPoints.map((pt, idx) => {
           const cx = 35 + ((pt.x - minX) / (maxX - minX || 1)) * 570;
           const cy = 25 + ((pt.y - minY) / (maxY - minY || 1)) * 270;
-          const color = CATEGORY_COLORS[pt.primary_category] || '#0066a2';
+          const cat = pt.primary_category || pt.category || 'cs.AI';
+          const color = CATEGORY_COLORS[cat] || '#0066a2';
           return (
             <circle key={idx} cx={cx} cy={cy} r={6} fill={color} fillOpacity={0.82} stroke="#fff" strokeWidth={1.4}>
-              <title>{`[${pt.id}] ${pt.title} (${pt.year})`}</title>
+              <title>{`[${pt.id}] ${pt.title} (${cat}, ${pt.year})`}</title>
             </circle>
           );
         })}
@@ -258,9 +259,15 @@ export default function MedicalResearchPage() {
             {selectedPaper ? (
               <div style={{ fontSize: '0.84rem' }}>
                 <div style={{ fontWeight: 700, marginBottom: 6 }}>{selectedPaper.paper?.title}</div>
-                <div className="callout">{selectedPaper.summary}</div>
+                <div className="callout" style={{ whiteSpace: 'pre-wrap' }}>
+                  {selectedPaper.summary || selectedPaper.llm_summary || (selectedPaper.extractive_summary || []).join(' ')}
+                </div>
                 <div style={{ marginTop: 8 }}>
-                  <strong>Core Concepts:</strong> {(selectedPaper.keyphrases_mmr || []).join(', ')}
+                  <strong>Core Concepts:</strong>{' '}
+                  {(
+                    selectedPaper.keyphrases_mmr ||
+                    (selectedPaper.keyphrases || []).map((k) => (Array.isArray(k) ? k[0] : k))
+                  ).join(', ')}
                 </div>
                 {selectedPaper.extracted?.datasets?.length > 0 && (
                   <div style={{ marginTop: 6 }}>

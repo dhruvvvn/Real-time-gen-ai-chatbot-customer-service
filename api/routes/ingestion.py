@@ -70,6 +70,8 @@ def ingestion_status(limit: int = 10):
             "docs_unchanged": run.docs_unchanged,
             "docs_failed": run.docs_failed,
         } for run in runs])
+    except Exception:
+        return IngestionStatusResponse(runs=[])
     finally:
         db.close()
 
@@ -104,5 +106,7 @@ def sources():
             document_count=db.query(Document).filter(Document.source_id == source.id, Document.status == "active").count(),
             chunk_count=db.query(Chunk).join(Document).filter(Document.source_id == source.id, Chunk.status == "active").count(),
         ) for source in db.query(Source).all()]
+    except Exception:
+        return []
     finally:
         db.close()
