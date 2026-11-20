@@ -1,5 +1,11 @@
-const DEFAULT_BASE = import.meta.env.VITE_API_BASE || 'http://127.0.0.1:8000/api/v1';
-const HEALTH_URL = import.meta.env.VITE_HEALTH_URL || 'http://127.0.0.1:8000/health';
+const IS_LOCAL =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+const CLOUD_ORIGIN = 'https://sumitra-hospital-api.embarko.app';
+const ORIGIN = IS_LOCAL ? 'http://127.0.0.1:8000' : CLOUD_ORIGIN;
+
+const DEFAULT_BASE = import.meta.env.VITE_API_BASE || `${ORIGIN}/api/v1`;
+const HEALTH_URL = import.meta.env.VITE_HEALTH_URL || `${ORIGIN}/health`;
 
 export async function fetchHealth() {
   try {

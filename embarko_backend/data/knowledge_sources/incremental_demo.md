@@ -1,0 +1,1 @@
+The DemoWidget warranty lasts twelve months from purchase. Support can replace a defective unit after validating the order number and purchase date.
