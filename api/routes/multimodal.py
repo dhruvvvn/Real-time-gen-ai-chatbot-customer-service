@@ -37,10 +37,11 @@ def conversation_history(conversation_id: str):
 
 @router.post("/chat/multimodal", response_model=MultimodalResponse)
 async def multimodal_chat(
-    conversation_id: str = Form(...),
+    conversation_id: str = Form("default-multimodal-session"),
     query: str = Form(""),
     file: UploadFile | None = File(None),
 ):
+    conversation_id = (conversation_id or "").strip() or "default-multimodal-session"
     image_path = None
     if file:
         if not file.content_type or not file.content_type.startswith("image/"):

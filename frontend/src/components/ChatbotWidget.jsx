@@ -11,7 +11,40 @@ const LANG_LABELS = {
   fr: 'French',
 };
 
-export default function ChatbotWidget({ open, setOpen }) {
+const QUICK_PROMPTS = [
+  {
+    label: 'Book Doctor 1 (10:30 AM)',
+    query: 'Book an appointment with Doctor 1 at 10:30 AM for Rahul Sharma phone 9876543210',
+    channel: 'support',
+  },
+  {
+    label: 'Book Doctor 3 (Diabetes)',
+    query: 'Book appointment with Doctor 3 at 11:00 AM for Priya Verma phone 9823012345',
+    channel: 'support',
+  },
+  {
+    label: 'Show All Doctors (1–8)',
+    query: 'List all doctors and available OPD schedule',
+    channel: 'support',
+  },
+  {
+    label: 'Check Ref SSH-204801',
+    query: 'Check appointment status for SSH-204801',
+    channel: 'support',
+  },
+  {
+    label: 'Visiting Hours & ICU',
+    query: 'What are the hospital visiting hours and ICU rules?',
+    channel: 'support',
+  },
+  {
+    label: 'Glaucoma Symptoms',
+    query: 'What are the symptoms of glaucoma?',
+    channel: 'clinical',
+  },
+];
+
+export default function ChatbotWidget({ open, setOpen, onNavigate }) {
   const [channel, setChannel] = useState('support'); // 'support' | 'clinical'
   const [convId, setConvId] = useState('');
   const [prefLang, setPrefLang] = useState('auto');
@@ -19,7 +52,7 @@ export default function ChatbotWidget({ open, setOpen }) {
     {
       role: 'assistant',
       content:
-        'Welcome to Sumitra Hospital Digital Care Desk. Ask about visiting hours, appointments, device support, or clinical symptoms in English, Hindi, Hinglish, Spanish, or French.',
+        'Welcome to Sumitra Hospital 24x7 Digital Care Desk!\n• Book OPD appointments with Doctor 1 to Doctor 8 directly in chat\n• Check appointment status (e.g. SSH-204801) or cancel/reschedule\n• Ask about visiting hours, clinical symptoms, or device support in English, Hindi, Hinglish, Spanish, or French.',
     },
   ]);
   const [input, setInput] = useState('');
@@ -38,17 +71,22 @@ export default function ChatbotWidget({ open, setOpen }) {
     init();
   }, []);
 
-  async function handleSend(e) {
-    if (e) e.preventDefault();
-    const q = input.trim();
+  async function sendQuery(queryText, forcedChannel = null) {
+    const activeChannel = forcedChannel || channel;
+    if (forcedChannel && forcedChannel !== channel) {
+      setChannel(forcedChannel);
+    }
+    const q = (queryText ?? input).trim();
     if (!q && !file) return;
 
     setMessages((prev) => [...prev, { role: 'user', content: q || 'Attached medical/device image' }]);
-    setInput('');
+    if (queryText === undefined || queryText === null) {
+      setInput('');
+    }
     setLoading(true);
 
     try {
-      if (channel === 'clinical' && !file) {
+      if (activeChannel === 'clinical' && !file) {
         const res = await apiRequest('/medical/ask', {
           method: 'POST',
           body: { question: q, mode: 'extractive', top_k: 3 },
@@ -78,6 +116,14 @@ export default function ChatbotWidget({ open, setOpen }) {
         });
         setFile(null);
 
+        if (
+          /Appointment Confirmed|Appointment Status|has been Cancelled|rescheduled to|Senior Consultants & OPD Schedule/i.test(
+            res.answer || ''
+          )
+        ) {
+          window.dispatchEvent(new CustomEvent('hospital-appointments-updated'));
+        }
+
         const langTag = res.language?.primary ? res.language.primary.toUpperCase() : 'EN';
         const sentTag = res.sentiment?.label ? res.sentiment.label.toUpperCase() : 'NEUTRAL';
         setMessages((prev) => [
@@ -88,6 +134,7 @@ export default function ChatbotWidget({ open, setOpen }) {
             meta: `Care Desk (${langTag}) · Tone: ${sentTag}`,
             handoff: res.handoff_suggested,
             messageId: res.assistant_message_id,
+            isAppointment: /Appointment Confirmed|Appointment Status/i.test(res.answer || ''),
           },
         ]);
       }
@@ -99,6 +146,11 @@ export default function ChatbotWidget({ open, setOpen }) {
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleSend(e) {
+    if (e) e.preventDefault();
+    sendQuery();
   }
 
   async function rateReply(messageId, thumbs, csat) {
@@ -122,9 +174,9 @@ export default function ChatbotWidget({ open, setOpen }) {
                 <Icon name="stethoscope" size={16} />
               </div>
               <div>
-                <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>24x7 Digital Care Desk</div>
+                <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>24x7 Digital Care &amp; Booking Desk</div>
                 <div style={{ fontSize: '0.7rem', color: '#bae6fd' }}>
-                  Multilingual Patient Support &amp; Clinical Triage
+                  Book Doctor 1–8 · Multilingual Support · Clinical Triage
                 </div>
               </div>
             </div>
@@ -154,7 +206,7 @@ export default function ChatbotWidget({ open, setOpen }) {
                 className={`btn btn-sm ${channel === 'support' ? 'btn-primary' : ''}`}
                 onClick={() => setChannel('support')}
               >
-                Patient Helpdesk
+                Appointments &amp; Helpdesk
               </button>
               <button
                 type="button"
@@ -178,16 +230,52 @@ export default function ChatbotWidget({ open, setOpen }) {
             </select>
           </div>
 
+          <div
+            style={{
+              display: 'flex',
+              gap: 5,
+              overflowX: 'auto',
+              padding: '0.4rem 0.75rem',
+              background: 'var(--bg-muted)',
+              borderBottom: '1px solid var(--border)',
+            }}
+          >
+            {QUICK_PROMPTS.map((qp) => (
+              <button
+                key={qp.label}
+                type="button"
+                className="btn btn-sm"
+                style={{ whiteSpace: 'nowrap', fontSize: '0.71rem', padding: '2px 8px' }}
+                disabled={loading}
+                onClick={() => sendQuery(qp.query, qp.channel)}
+              >
+                {qp.label}
+              </button>
+            ))}
+          </div>
+
           <div className="chat-drawer-body">
             {messages.map((m, idx) => (
               <div key={idx} className={`conv-row ${m.role}`}>
-                <div className="conv-bubble" style={{ maxWidth: '88%', fontSize: '0.83rem' }}>
+                <div className="conv-bubble" style={{ maxWidth: '90%', fontSize: '0.82rem' }}>
                   {m.emergency && (
                     <div className="callout callout-danger" style={{ marginBottom: 6 }}>
                       Emergency Alert: Call 108 / 0712-6699999 immediately.
                     </div>
                   )}
                   <div>{m.content}</div>
+                  {m.isAppointment && onNavigate && (
+                    <div style={{ marginTop: 8 }}>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-teal"
+                        onClick={() => onNavigate('doctors')}
+                      >
+                        <Icon name="calendar" size={12} />
+                        <span>View in Live Appointments Registry</span>
+                      </button>
+                    </div>
+                  )}
                   {m.meta && (
                     <div
                       style={{
@@ -256,8 +344,8 @@ export default function ChatbotWidget({ open, setOpen }) {
               </label>
               <input
                 className="input"
-                style={{ padding: '0.5rem 0.7rem', fontSize: '0.83rem' }}
-                placeholder="Ask in English, Hindi, Spanish, French..."
+                style={{ padding: '0.5rem 0.7rem', fontSize: '0.82rem' }}
+                placeholder="e.g. Book appointment with Doctor 1 at 10:30 AM for Rahul..."
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
               />

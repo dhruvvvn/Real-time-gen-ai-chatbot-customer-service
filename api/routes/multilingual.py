@@ -56,13 +56,14 @@ def conversation_multilingual_state(conversation_id: str):
 
 @router.post("/chat", response_model=UnifiedChatResponse)
 async def unified_multilingual_chat(
-    conversation_id: str = Form(...),
+    conversation_id: str = Form("default-care-session"),
     query: str = Form(""),
     preferred_lang: str = Form("auto"),
     enable_sentiment: bool = Form(True),
     enable_multilingual: bool = Form(True),
     file: UploadFile | None = File(None),
 ):
+    conversation_id = (conversation_id or "").strip() or "default-care-session"
     image_path = None
     if file:
         if not file.content_type or not file.content_type.startswith("image/"):

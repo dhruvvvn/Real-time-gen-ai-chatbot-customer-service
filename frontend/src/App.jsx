@@ -10,19 +10,19 @@ import HomePage from './pages/HomePage.jsx';
 import MedicalResearchPage from './pages/MedicalResearchPage.jsx';
 import PatientRelationsPage from './pages/PatientRelationsPage.jsx';
 
-const SIDEBAR_ITEMS = [
+const NAV_ITEMS = [
   { id: 'home', icon: 'home', label: 'Hospital Home' },
-  { id: 'departments', icon: 'heart', label: 'Centres of Excellence' },
+  { id: 'departments', icon: 'heart', label: 'Specialties' },
   { id: 'doctors', icon: 'stethoscope', label: 'Doctors & Appointments' },
-  { id: 'diagnostics', icon: 'activity', label: 'Clinical & Visual Triage' },
-  { id: 'library', icon: 'book', label: 'Patient Guides & Policies' },
-  { id: 'research', icon: 'flask', label: 'Medical Research Institute' },
-  { id: 'relations', icon: 'globe', label: 'International & Patient Care' },
+  { id: 'diagnostics', icon: 'activity', label: 'Clinical & Scan Triage' },
+  { id: 'library', icon: 'book', label: 'Policies & Guides' },
+  { id: 'research', icon: 'flask', label: 'Research Institute' },
+  { id: 'relations', icon: 'globe', label: 'Multilingual Desk' },
 ];
 
 export default function App() {
   const [activePage, setActivePage] = useState('home');
-  const [collapsed, setCollapsed] = useState(false);
+  const [bookingPreset, setBookingPreset] = useState(null);
   const [theme, setTheme] = useState('light');
   const [chatOpen, setChatOpen] = useState(false);
   const [health, setHealth] = useState(null);
@@ -45,127 +45,135 @@ export default function App() {
     };
   }, []);
 
-  const currentItem = SIDEBAR_ITEMS.find((item) => item.id === activePage) || SIDEBAR_ITEMS[0];
+  function navigateTo(page, preset = null) {
+    if (preset) {
+      setBookingPreset({ ...preset, ts: Date.now() });
+    }
+    setActivePage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   return (
-    <div className="hospital-layout">
-      <aside className={`hosp-sidebar ${collapsed ? 'collapsed' : ''}`}>
-        <div className="sidebar-top">
-          <div className="sidebar-brand">
-            <div className="hospital-emblem">+</div>
-            {!collapsed && (
-              <div className="brand-text-wrap">
-                <span className="brand-name">SUMITRA</span>
-                <span className="brand-tagline">Multispecialty Hospital</span>
-              </div>
-            )}
-          </div>
-          <button
-            className="collapse-btn"
-            onClick={() => setCollapsed(!collapsed)}
-            title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-            aria-label={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-          >
-            <Icon name={collapsed ? 'chevronRight' : 'chevronLeft'} size={16} />
-          </button>
+    <div className="hospital-layout-nosidebar">
+      <div className="emergency-ribbon">
+        <div className="ribbon-group">
+          <span className="emergency-pill">
+            <Icon name="ambulance" size={13} />
+            <span>24x7 Emergency &amp; Trauma: 0712-6699999 / 108</span>
+          </span>
+          <span className="ribbon-item">
+            <Icon name="pin" size={13} />
+            <span>Great Nag Road, Jagnade Square, Nagpur</span>
+          </span>
         </div>
-
-        <nav className="sidebar-nav">
-          <div className="sidebar-section-title">Hospital Navigation</div>
-          {SIDEBAR_ITEMS.map((item) => (
-            <button
-              key={item.id}
-              className={`sidebar-link ${activePage === item.id ? 'active' : ''}`}
-              onClick={() => setActivePage(item.id)}
-              title={item.label}
-            >
-              <Icon name={item.icon} size={18} />
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </nav>
-
-        <div className="sidebar-bottom">
+        <div className="ribbon-group">
+          <span className="ribbon-item">
+            <Icon name="clock" size={13} />
+            <span>OPD: Mon – Sat, 9:00 AM – 7:00 PM (Doctors 1–8)</span>
+          </span>
+          <span className="ribbon-item">
+            <Icon name="shield" size={13} />
+            <span>Clinical AI Services: {health?.status === 'ok' ? 'Online' : 'Active'}</span>
+          </span>
           <button
-            className="theme-toggle-btn"
+            type="button"
+            className="ribbon-theme-btn"
             onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
             title={theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}
           >
-            <Icon name={theme === 'light' ? 'moon' : 'sun'} size={17} />
-            <span>{theme === 'light' ? 'Dark Appearance' : 'Light Appearance'}</span>
+            <Icon name={theme === 'light' ? 'moon' : 'sun'} size={13} />
+            <span>{theme === 'light' ? 'Dark Mode' : 'Light Mode'}</span>
           </button>
         </div>
-      </aside>
+      </div>
 
-      <div className="hospital-main">
-        <div className="emergency-ribbon">
-          <div className="ribbon-group">
-            <span className="emergency-pill">
-              <Icon name="ambulance" size={13} />
-              <span>24x7 Emergency &amp; Trauma: 0712-6699999 / 108</span>
-            </span>
-            <span className="ribbon-item">
-              <Icon name="pin" size={13} />
-              <span>Great Nag Road, Jagnade Square, Nagpur</span>
-            </span>
+      <header className="hospital-topnav">
+        <div className="topnav-upper">
+          <div
+            className="topnav-brand"
+            onClick={() => navigateTo('home')}
+            style={{ cursor: 'pointer' }}
+          >
+            <div className="hospital-emblem">+</div>
+            <div>
+              <div className="topnav-title">SUMITRA MULTISPECIALTY HOSPITAL</div>
+              <div className="topnav-subtitle">
+                &amp; Research Centre · NABH &amp; NABL Accredited Tertiary Care
+              </div>
+            </div>
           </div>
-          <div className="ribbon-group">
-            <span className="ribbon-item">
-              <Icon name="clock" size={13} />
-              <span>OPD: Mon – Sat, 9:00 AM – 7:00 PM</span>
-            </span>
-            <span className="ribbon-item">
-              <Icon name="shield" size={13} />
-              <span>Clinical Services: {health?.status === 'ok' ? 'Online' : 'Active'}</span>
-            </span>
-          </div>
-        </div>
 
-        <header className="hospital-header">
-          <div className="header-title-block">
-            <h2>{currentItem.label}</h2>
-            <p>Sumitra Multispecialty Hospital &amp; Research Centre · NABH Accredited Tertiary Care</p>
-          </div>
           <div className="header-actions">
             <span className="accreditation-badge">
               <Icon name="shield" size={14} />
               <span>NABH &amp; NABL Accredited</span>
             </span>
-            <button className="btn btn-sm btn-primary" onClick={() => setActivePage('doctors')}>
+            <button
+              className="btn btn-sm btn-primary"
+              onClick={() => navigateTo('doctors', { doctorId: 'Doctor 1' })}
+            >
               <Icon name="calendar" size={14} />
-              <span>Book Appointment</span>
+              <span>Book OPD Appointment</span>
             </button>
             <button className="btn btn-sm btn-teal" onClick={() => setChatOpen(true)}>
               <Icon name="chat" size={14} />
-              <span>Care Assistant</span>
+              <span>24x7 Hospital Chatbot</span>
             </button>
           </div>
-        </header>
+        </div>
 
-        <main className="page-body">
-          {activePage === 'home' && <HomePage onNavigate={setActivePage} onOpenChat={() => setChatOpen(true)} />}
-          {activePage === 'departments' && <DepartmentsPage onNavigate={setActivePage} />}
-          {activePage === 'doctors' && <DoctorsAppointmentPage />}
-          {activePage === 'diagnostics' && <DiagnosticsTriagePage />}
-          {activePage === 'library' && <HealthLibraryPage />}
-          {activePage === 'research' && <MedicalResearchPage />}
-          {activePage === 'relations' && <PatientRelationsPage />}
-        </main>
+        <nav className="topnav-bar" aria-label="Main Hospital Navigation">
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`topnav-link ${activePage === item.id ? 'active' : ''}`}
+              onClick={() => navigateTo(item.id)}
+            >
+              <Icon name={item.icon} size={16} />
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </nav>
+      </header>
 
-        <footer className="hosp-footer">
-          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
-            <div>
-              <strong style={{ color: '#ffffff' }}>Sumitra Multispecialty Hospital &amp; Research Centre</strong>
-              <div>24x7 Cardiac, Neuro, Trauma, Critical Care &amp; Diagnostic Services</div>
-            </div>
-            <div>
-              Emergency Helpline: 0712-6699999 · Ambulance: 108 · All Clinical Information Verified by NIH &amp; Hospital Protocols
-            </div>
+      <main className="page-body">
+        {activePage === 'home' && (
+          <HomePage
+            onNavigate={navigateTo}
+            onOpenChat={() => setChatOpen(true)}
+          />
+        )}
+        {activePage === 'departments' && <DepartmentsPage onNavigate={navigateTo} />}
+        {activePage === 'doctors' && (
+          <DoctorsAppointmentPage
+            preset={bookingPreset}
+            onOpenChat={() => setChatOpen(true)}
+          />
+        )}
+        {activePage === 'diagnostics' && <DiagnosticsTriagePage />}
+        {activePage === 'library' && <HealthLibraryPage />}
+        {activePage === 'research' && <MedicalResearchPage />}
+        {activePage === 'relations' && <PatientRelationsPage />}
+      </main>
+
+      <footer className="hosp-footer">
+        <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+          <div>
+            <strong style={{ color: '#ffffff' }}>Sumitra Multispecialty Hospital &amp; Research Centre</strong>
+            <div>24x7 Cardiac, Neuro, Ortho, Mother &amp; Child, Critical Care &amp; AI-Assisted Triage</div>
           </div>
-        </footer>
-      </div>
+          <div>
+            Emergency Helpline: 0712-6699999 · Ambulance: 108 · Consultants: Doctor 1 – Doctor 8
+          </div>
+        </div>
+      </footer>
 
-      <ChatbotWidget open={chatOpen} setOpen={setChatOpen} />
+      <ChatbotWidget
+        open={chatOpen}
+        setOpen={setChatOpen}
+        onNavigate={navigateTo}
+      />
     </div>
   );
 }

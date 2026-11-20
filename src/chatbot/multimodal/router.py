@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from chatbot.generation.generator import ResponseGenerator, SourceCitation
+from chatbot.hospital.service import hospital_service
 from chatbot.llm.ollama import OllamaClient
 from chatbot.memory.manager import MemoryManager, MessageData
 from chatbot.multimodal.evaluator import MultimodalEvaluator
@@ -71,6 +72,36 @@ class MultimodalRouter:
             image_description=image_desc,
             metadata=req.user_metadata,
         ))
+        if not req.image_path:
+            appt_act = hospital_service.try_handle_chat(req.query, effective_query)
+            if appt_act.handled:
+                ans_text = appt_act.answer
+                if req.tone and getattr(req.tone, "prefix", "") and req.tone.strategy in ("escalate", "apologize"):
+                    ans_text = f"{req.tone.prefix}\n\n{ans_text}"
+                cit = SourceCitation(
+                    chunk_id=1,
+                    title="Sumitra Hospital OPD Appointment & Doctor Registry",
+                    source_name="hospital_appointments_dataset.json",
+                )
+                asst_meta = dict(req.assistant_metadata or {})
+                asst_meta["appointment_action"] = appt_act.action_type
+                if appt_act.appointment:
+                    asst_meta["appointment"] = appt_act.appointment
+                asst_msg_id = self.memory.add_message(req.conversation_id, MessageData(
+                    role="assistant",
+                    content=ans_text,
+                    retrieved_chunk_ids=[1],
+                    metadata=asst_meta,
+                ))
+                return RouterResponse(
+                    ans_text,
+                    [cit],
+                    False,
+                    None,
+                    degraded=False,
+                    user_message_id=user_msg_id,
+                    assistant_message_id=asst_msg_id,
+                )
         history_context = " ".join(
             part for message in history if message.role == "user"
             for part in (message.content, message.image_description) if part

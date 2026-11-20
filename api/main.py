@@ -2,6 +2,9 @@ import sys
 import os
 import threading
 
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+
 _root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 for _p in (_root, os.path.join(_root, 'src')):
     if _p not in sys.path:
@@ -15,7 +18,7 @@ from sqlalchemy import text
 from chatbot.db.engine import engine
 from chatbot.config import settings
 from chatbot.vectorstore.faiss_store import faiss_store
-from api.routes import knowledge, ingestion, multimodal, medical, arxiv, sentiment, multilingual
+from api.routes import knowledge, ingestion, multimodal, medical, arxiv, sentiment, multilingual, appointments
 from chatbot.ingestion.scheduler import scheduler
 
 
@@ -74,6 +77,7 @@ app.include_router(arxiv.router, prefix="/api/v1/arxiv", tags=["task4-arxiv"])
 app.include_router(sentiment.router, prefix="/api/v1/sentiment", tags=["task5-sentiment"])
 app.include_router(sentiment.feedback_router, prefix="/api/v1", tags=["task5-sentiment"])
 app.include_router(multilingual.router, prefix="/api/v1/multilingual", tags=["task6-multilingual"])
+app.include_router(appointments.router, prefix="/api/v1/appointments", tags=["hospital-appointments"])
 
 @app.get("/health")
 @app.get("/api/v1/health")

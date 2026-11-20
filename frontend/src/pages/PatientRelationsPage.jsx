@@ -12,6 +12,7 @@ const LANGUAGES = {
 };
 
 const PATIENT_INQUIRIES = [
+  'Book an appointment with Doctor 1 at 10:30 AM for Rahul Sharma phone 9876543210',
   'What is the warranty for SmartWidget Pro?',
   'मेरा SmartWidget Pro चालू नहीं हो रहा, मुझे क्या करना चाहिए?',
   'Mera device restart nahi ho raha, what should I do?',

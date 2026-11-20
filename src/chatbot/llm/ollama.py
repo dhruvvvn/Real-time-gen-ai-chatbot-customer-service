@@ -10,7 +10,7 @@ class OllamaClient(BaseLLMClient):
     def __init__(self):
         self.base_url = settings.llm.base_url.rstrip("/").replace("localhost", "127.0.0.1", 1)
         self.model = settings.llm.model_name
-        self.timeout = httpx.Timeout(180.0, connect=10.0)
+        self.timeout = httpx.Timeout(10.0, connect=2.0)
 
     def generate(self, prompt: str, system: str = None, **kwargs) -> str:
         url = f"{self.base_url}/api/generate"
