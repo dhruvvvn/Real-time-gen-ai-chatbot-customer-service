@@ -1,9 +1,20 @@
 # Sumitra Multispecialty Hospital & Research Centre — Real-Time GenAI Chatbot Platform
 
 **Repository:** `Real-time-gen-ai-chatbot-customer-service`  
-**Team:** Dhruv Naxine, Toshit Rewatkar, Anshuraj Singh  
-**Live Embarko Web Portal (React 19):** https://sumitra-hospital.embarko.app  
-**Live Embarko Cloud API (FastAPI):** https://sumitra-hospital-api.embarko.app ([Swagger Docs](https://sumitra-hospital-api.embarko.app/docs) | [Health Check](https://sumitra-hospital-api.embarko.app/health))
+**Team:** Dhruv Naxine, Toshit Rewatkar, Anshuraj Singh
+
+---
+
+## 🌐 Live Cloud Deployment (Embarko Links)
+
+The project is deployed live on **Embarko** using a two-app cloud architecture:
+
+- **🚀 Live Web Application (React 19 Hospital Portal):**  
+  **[https://sumitra-hospital.embarko.app](https://sumitra-hospital.embarko.app)**
+- **⚡ Live Cloud API Backend (FastAPI):**  
+  **[https://sumitra-hospital-api.embarko.app](https://sumitra-hospital-api.embarko.app)**
+  - **Interactive Swagger API Docs:** [https://sumitra-hospital-api.embarko.app/docs](https://sumitra-hospital-api.embarko.app/docs)
+  - **Live Health Check Endpoint:** [https://sumitra-hospital-api.embarko.app/health](https://sumitra-hospital-api.embarko.app/health)
 
 ---
 
@@ -15,8 +26,8 @@ Instead of building six disconnected mini-projects for our internship tasks, we 
 
 1. **Task 1 — Dynamic Knowledge Base (Incremental RAG):** Scans local folders (`data/knowledge_sources/sample/`), fingerprints documents with **SHA-256 hashes**, tracks versions in **PostgreSQL**, and updates **FAISS** (`IndexIDMap(IndexFlatIP)`) incrementally. Only new, modified, or deleted file chunks are touched—never rebuilding the whole index from scratch.
 2. **Task 2 — Multimodal Vision Assistant:** Accepts images alongside text. Uses **Pillow** for sanitization, local **LLaVA** (via Ollama) to extract visual evidence, **MultimodalEvaluator** to catch missing/blurry photos or brand contradictions, and **MemoryManager** to carry a 6-turn conversation window into RAG retrieval.
-3. **Task 3 — Clinical Medical Q&A (NIH MedQuAD):** Indexes **16,343 unique answered medical Q&As** (parsed from 47,441 NIH XML records across 12 agencies). Pairs **FAISS dense search + SciPy CSR Okapi BM25** via **Reciprocal Rank Fusion (RRF)** and a **Cross-Encoder reranker** (`ms-marco-MiniLM-L-6-v2`), reaching **91.3% Recall@5**. Includes a 29,227-term UMLS + DistilBERT (`d4data/biomedical-ner-all`) medical entity recognizer, 16-category intent boosting, verbatim extractive mode (zero medical hallucination), and pre-retrieval emergency triage (`108 / 112 / 911`).
-4. **Task 4 — arXiv Computer Science Research Expert:** Streams and reservoir-samples **60,000 CS research papers** from the 2.4M Cornell arXiv snapshot. Supports **KeyBERT + MMR** concept extraction, adaptive explanation depth (`beginner`, `intermediate`, `expert`), ordinal/pronoun follow-up rewriting (*"summarize the second paper"*), interactive **2D PCA → t-SNE paper cluster maps**, and **PyVis concept co-occurrence graphs**.
+3. **Task 3 — Clinical Medical Q&A (NIH MedQuAD):** Indexes **16,343 unique answered medical Q&As** (parsed from 47,441 NIH XML records across 12 agencies from the official [MedQuAD dataset](https://github.com/abachaa/MedQuAD)). Pairs **FAISS dense search + SciPy CSR Okapi BM25** via **Reciprocal Rank Fusion (RRF)** and a **Cross-Encoder reranker** (`ms-marco-MiniLM-L-6-v2`), reaching **91.3% Recall@5**. Includes a 29,227-term UMLS + DistilBERT (`d4data/biomedical-ner-all`) medical entity recognizer, 16-category intent boosting, verbatim extractive mode (zero medical hallucination), and pre-retrieval emergency triage (`108 / 112 / 911`).
+4. **Task 4 — arXiv Computer Science Research Expert:** Streams and reservoir-samples **60,000 CS research papers** from the 2.4M records in the official [Cornell University arXiv Kaggle dataset](https://www.kaggle.com/datasets/Cornell-University/arxiv). Supports **KeyBERT + MMR** concept extraction, adaptive explanation depth (`beginner`, `intermediate`, `expert`), ordinal/pronoun follow-up rewriting (*"summarize the second paper"*), interactive **2D PCA → t-SNE paper cluster maps**, and **PyVis concept co-occurrence graphs**.
 5. **Task 5 — Sentiment-Aware Support Engine:** Detects `positive`, `neutral`, and `negative` sentiment (`cardiffnlp/twitter-xlm-roberta-base-sentiment` + offline negation-aware lexicon and sarcasm guard), identifies 6 fine-grained support emotions (`frustration`, `anger`, `confusion`, `urgency`, `gratitude`, `handoff_request`), tracks rolling polarity with **EWMA** ($\alpha = 0.5$), adapts tone across 7 policies, and automatically generates a human escalation ticket (`CS-...`) when `negative_streak >= 2`.
 6. **Task 6 — Multilingual & Hinglish Assistant:** Supports **English, Hindi (Devanagari), Hinglish (romanized Hindi-English code-mixing), Spanish, and French**. Uses Unicode script checks, a Hinglish lexicon, and `lingua` n-gram language ID weighted with a **3-turn conversation prior** (so short replies like `"no"`, `"ok"`, `"si"` don't flip languages). Masks protected terms (`Sumitra Hospital`, `Neuroplasticity`, `Dopamine Detox`, `BDNF`, `SmartWidget Pro`) before translating through an **English reasoning pivot** (`NLLB-200` / `OPUS-MT`) and resolves foreign-language follow-up pronouns across mid-chat language switches.
 7. **Live Hospital OPD Appointment Desk:** Lets patients list doctors (`Doctor 1`–`Doctor 8`), check live time slots, and **book, reschedule, or cancel OPD appointments** either through the interactive web UI or in natural language via the 24x7 Care Assistant chatbot, backed by thread-safe double-booking conflict prevention.
@@ -60,6 +71,21 @@ Instead of building six disconnected mini-projects for our internship tasks, we 
 
 ---
 
+## Official Task Datasets Used
+
+We strictly used the official datasets specified in the internship requirements (`tasks.md`):
+
+| Task | Official Dataset Source | Local Dataset & Index Paths | What Is Indexed |
+| :--- | :--- | :--- | :--- |
+| **Task 3 (Medical Q&A)** | **NIH MedQuAD Dataset**<br>https://github.com/abachaa/MedQuAD | • Raw XMLs: `data/raw/medquad/` (12 NIH agency folders, 11,274 XML files)<br>• Hybrid Index: `data/domain_indexes/medquad/` | **47,441 raw NIH Q&A pairs** filtered to **16,343 unique active answered Q&As** + **29,227 UMLS gazetteer entities**. |
+| **Task 4 (Domain Expert)** | **Cornell University arXiv Dataset**<br>https://www.kaggle.com/datasets/Cornell-University/arxiv | • Raw Archive: `data/raw/arxiv/arxiv.zip`<br>• Processed CS Subset: `data/processed/arxiv_cs_subset.jsonl`<br>• Hybrid Index: `data/domain_indexes/arxiv_cs/` | **60,000 Computer Science (`cs.*`) papers** reservoir-sampled from 2.4M arXiv records (FAISS 384-D + 180,558-term BM25 index). |
+| **Task 1 & 2 (Dynamic KB & Multimodal)** | Local Knowledge Sources & Multimodal Demo Images | • Docs: `data/knowledge_sources/sample/`<br>• Demo Images: `demo_images/`<br>• FAISS Index: `data/faiss_indexes/knowledge.index` | Hospital policies, pharmacy/pathology updates, Neuroplasticity & Dopamine Detox clinical guide, and multimodal test images. |
+| **Task 5 & 6 (Sentiment & Multilingual)** | Evaluation Benchmarks & Hospital OPD Registry | • Benchmarks: `data/eval/sentiment_cs.jsonl`, `data/eval/multilingual_eval.jsonl`<br>• OPD Registry: `data/hospital/hospital_appointments_dataset.json` | 30 multilingual sentiment/sarcasm test cases, 18 cross-lingual/code-mixed test cases, and 8 OPD doctors with live time slots. |
+
+*(Note: Large raw archives and prebuilt binary vector indexes under `data/raw/`, `data/processed/`, and `data/domain_indexes/` are excluded from Git tracking via `.gitignore` and hosted via Google Drive / rebuilt locally via `scripts/build_medquad_index.py` and `scripts/build_arxiv_index.py`.)*
+
+---
+
 ## Quick Start (Local Development)
 
 ### 1. Prerequisites
@@ -99,7 +125,7 @@ OLLAMA_BASE_URL=http://localhost:11434
 
 ---
 
-## Live Cloud Deployment (Embarko)
+## Embarko Cloud Architecture Details
 
 Because Embarko containers run inside a **256 MB RAM** envelope without local Ollama or PostgreSQL daemons, we use Embarko's two-app deployment pattern:
 
