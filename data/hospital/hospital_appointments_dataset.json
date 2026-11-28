@@ -567,6 +567,23 @@
       "booked_via": "Web Portal",
       "slot_adjusted": false,
       "created_at": "2026-11-20T11:18:05"
+    },
+    {
+      "reference_id": "SSH-204827",
+      "doctor_id": "Doctor 1",
+      "doctor_name": "Doctor 1 — Dr. Rajeshwari Deshmukh, MD, DM (Cardiology)",
+      "department": "Cardiac Sciences",
+      "room": "Wing A · First Floor · OPD Room 101",
+      "consultation_fee_inr": 800,
+      "patient_name": "Rahul Sharma",
+      "phone": "+91 9876543210",
+      "date": "2026-11-21",
+      "slot": "10:30 AM",
+      "reason": "Consultation with Doctor 1 (Cardiac Sciences)",
+      "status": "Cancelled",
+      "booked_via": "AI Care Chatbot",
+      "slot_adjusted": false,
+      "created_at": "2026-11-21T12:15:27"
     }
   ]
 }

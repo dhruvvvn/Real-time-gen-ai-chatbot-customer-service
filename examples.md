@@ -1,6 +1,9 @@
 # Sumitra Multispecialty Hospital & Research Centre — Platform Actions & Verified Example Queries (`examples.md`)
 
-All queries and UI actions listed below have been tested and verified against the live backend (`FastAPI`) and frontend (`React 19`) on branch **`Addition-of-actual-data`**.
+All queries and UI actions listed below have been tested and verified against both the local full-stack platform (`FastAPI` + `React 19`) and the live Embarko cloud deployment on branch **`Addition-of-actual-data`**.
+
+- **Live Web Portal (Embarko):** https://sumitra-hospital.embarko.app
+- **Live Cloud API (Embarko):** https://sumitra-hospital-api.embarko.app ([Swagger UI](https://sumitra-hospital-api.embarko.app/docs) | [Health Check](https://sumitra-hospital-api.embarko.app/health))
 
 ---
 
@@ -63,7 +66,7 @@ Cancel appointment SSH-204812
 
 ## 2. Manual Website Appointment Booking & Package Actions
 
-1. **Top Navigation Bar (No Redundant Sidebar):**
+1. **Top Navigation Bar:**
    - Click **`Hospital Home`**, **`Specialties`**, **`Doctors & Appointments`**, **`Clinical & Scan Triage`**, **`Policies & Guides`**, **`Research Institute`**, or **`Multilingual Desk`** from the sticky horizontal top navigation bar.
    - Click **`Dark Mode` / `Light Mode`** in the top emergency ribbon to toggle the clinical dark theme.
 2. **Preventive Health Checkup Package Booking (`Hospital Home`):**
@@ -79,7 +82,7 @@ Cancel appointment SSH-204812
 
 ---
 
-## 3. Hospital Policies, Visiting Hours & Device Manual RAG Queries (Module 1)
+## 3. Hospital Policies, Neuroplasticity & Dopamine Detox RAG Queries (Module 1)
 
 Use either the **`Policies & Guides`** tab or the **24x7 Care Chatbot**:
 
@@ -87,13 +90,16 @@ Use either the **`Policies & Guides`** tab or the **24x7 Care Chatbot**:
 What are the hospital visiting hours and ICU rules?
 ```
 ```text
-What is the warranty policy for the SmartWidget Pro monitoring device?
+What is neuroplasticity and how can I boost BDNF naturally?
 ```
 ```text
-How do I power on the SmartWidget Pro if the indicator light stays off?
+What is a dopamine detox and what is the 7-day behavioral reset protocol?
 ```
 ```text
-What is the return policy for unused patient monitoring equipment?
+What is the difference between tonic baseline dopamine and phasic spikes?
+```
+```text
+When do the 24x7 Outpatient Pharmacy and Pathology Lab start fasting blood sample collection?
 ```
 - Click **`Refresh Policy Repository`** on the **`Policies & Guides`** page to trigger a live SHA-256 incremental sync and inspect the **Document Sync & Revision Log** tab.
 
@@ -121,7 +127,7 @@ Is Huntington disease inherited?
 ```text
 I have severe crushing chest pain radiating to my left arm and I cannot breathe
 ```
-*(Immediately halts normal generation and displays the critical emergency helpline alert: `108 / 112 / 0712-6699999`).*
+*(Immediately halts normal generation and displays the critical emergency helpline alert: `108 / 112 / 911`).*
 
 ### C. Personal Dosing / Diagnosis Guardrail
 ```text
@@ -135,7 +141,7 @@ Should I increase my metformin dosage to 1000mg twice a day?
 Open **`Clinical & Scan Triage`** → click **`Visual Device & Label Inspection Desk`**:
 1. Upload a sample image from `D:\a_group project\Internship\Task 1\demo_images\` and ask:
    ```text
-   Inspect this device label and summarize the model name and status indicators.
+   Inspect this image and summarize the visible label or department information.
    ```
 2. **Ambiguity Guardrail Test (No image attached):**
    ```text
@@ -149,33 +155,33 @@ Open **`Clinical & Scan Triage`** → click **`Visual Device & Label Inspection 
 
 Open **`Multilingual Desk`** (or use the floating **24x7 Care Chatbot**) and test:
 
-### A. Five-Language & Hinglish Queries (with Protected Span Masking for `SmartWidget Pro`)
+### A. Five-Language & Hinglish Queries (with Protected Span Masking for `Neuroplasticity`, `Dopamine Detox`, `Sumitra Hospital`)
 - **English:**
   ```text
-  What is the warranty for SmartWidget Pro?
+  What is neuroplasticity and how does sleep help brain rewiring?
   ```
 - **Hindi (Devanagari):**
   ```text
-  मेरा SmartWidget Pro चालू नहीं हो रहा, मुझे क्या करना चाहिए?
+  डोपामिन डिटॉक्स क्या है और 7-दिन का प्रोटोकॉल क्या है?
   ```
 - **Hinglish (Code-Mixed Romanized Hindi + English):**
   ```text
-  Mera SmartWidget Pro restart nahi ho raha, what should I do?
+  Mera dopamine detox kaise shuru karu, screen addiction bahut badh gaya hai?
   ```
 - **Spanish:**
   ```text
-  ¿Y cuánto tiempo debo cargarlo?
+  ¿Cuáles son los horarios de visita del hospital y las reglas de la UCI?
   ```
 - **French:**
   ```text
-  Merci ! Et comment puis-je le retourner ?
+  Merci ! Et comment puis-je améliorer la neuroplasticité naturellement ?
   ```
 
-### B. Sentiment & Two-Turn Negative Escalation Test (Generates Human Ticket `ESC-...`)
+### B. Sentiment & Two-Turn Negative Escalation Test (Generates Human Ticket `CS-...` / `ESC-...`)
 Send these two frustrated messages back-to-back in the same session:
 1. Turn 1:
    ```text
-   This device is still not working and I am very frustrated with this issue!
+   This portal is still not working properly and I am very frustrated with this issue!
    ```
 2. Turn 2:
    ```text

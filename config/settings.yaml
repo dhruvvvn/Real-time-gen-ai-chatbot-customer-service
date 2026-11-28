@@ -54,4 +54,4 @@ multilingual:
   opus_model_pattern: "Helsinki-NLP/opus-mt-{src}-{tgt}"
   generation_mode: "pivot"     # pivot = reason in English, translate answer | direct = LLM writes target language
   detection_confidence: 0.60
-  protected_terms: ["SmartWidget Pro", "SmartWidget"]
+  protected_terms: ["Sumitra Hospital", "Dopamine Detox", "Neuroplasticity", "BDNF", "SmartWidget Pro", "SmartWidget"]

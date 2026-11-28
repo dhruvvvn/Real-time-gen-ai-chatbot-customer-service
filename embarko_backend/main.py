@@ -531,7 +531,7 @@ def knowledge_query(req: QueryRequest):
     hits = KB_INDEX.search(req.query, top_k=req.top_k) if KB_INDEX else []
     if not hits:
         return {
-            "answer": "I could not find a matching hospital guideline or device manual passage for that question. Try asking about visiting hours, ICU rules, SmartWidget Pro warranty, or OPD doctor appointments.",
+            "answer": "I could not find a matching hospital guideline or patient health guide passage for that question. Try asking about visiting hours, ICU rules, neuroplasticity, dopamine detox, or OPD doctor appointments.",
             "sources": [],
             "has_sufficient_context": False,
             "chunk_ids_used": [],
@@ -648,12 +648,12 @@ async def multimodal_chat(
                 "sources": [],
             }
 
-    search_q = q or "SmartWidget Pro warranty troubleshooting hospital device"
+    search_q = q or "hospital guidelines neuroplasticity dopamine detox"
     hits = KB_INDEX.search(search_q, top_k=3) if KB_INDEX else []
     if hits:
         answer = f"{img_desc + chr(10) + chr(10) if img_desc else ''}**Grounded Guidance ({hits[0][1]['title']}):**\n{hits[0][1]['content'][:650]}"
     else:
-        answer = f"{img_desc + chr(10) + chr(10) if img_desc else ''}Image received. Ask about SmartWidget Pro setup, warranty, or hospital guidelines for grounded documentation."
+        answer = f"{img_desc + chr(10) + chr(10) if img_desc else ''}Image received. Ask about hospital guidelines, neuroplasticity, dopamine detox, or OPD appointments for grounded documentation."
 
     return {
         "conversation_id": conversation_id or "cloud-mm",
@@ -817,9 +817,9 @@ async def multilingual_chat(
         rewritten_q = f"{pivot_q} ({state['active_entities'][-1]})"
         was_rewritten = True
 
-    if re.search(r"smartwidget", q, re.I):
-        if "SmartWidget Pro" not in state["active_entities"]:
-            state["active_entities"].append("SmartWidget Pro")
+    for ent_re, ent_name in [(r"neuroplasticity", "Neuroplasticity"), (r"dopamine", "Dopamine Detox"), (r"bdnf", "BDNF")]:
+        if re.search(ent_re, q, re.I) and ent_name not in state["active_entities"]:
+            state["active_entities"].append(ent_name)
 
     sent = analyze_sentiment(q)
     use_sent = enable_sentiment.lower() != "false"
@@ -850,7 +850,7 @@ async def multilingual_chat(
             if med_hits:
                 answer = med_hits[0][1]["answer"][:600]
             else:
-                answer = "Welcome to Sumitra Multispecialty Hospital & Research Centre. I can help you book OPD appointments with Doctor 1–8, check hospital visiting hours & ICU rules, answer NIH clinical questions, or assist with SmartWidget Pro devices."
+                answer = "Welcome to Sumitra Multispecialty Hospital & Research Centre. I can help you book OPD appointments with Doctor 1–8, check hospital visiting hours & ICU rules, answer NIH clinical questions, or guide you on neuroplasticity and dopamine detox."
 
     prefix = ""
     if use_sent:

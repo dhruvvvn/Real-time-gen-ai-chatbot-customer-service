@@ -1,128 +1,72 @@
-# Architecture & Code Defense Guide (Understanding The Project)
+# Architecture & Code Defense Guide (`understanding.md`)
 
-This document is designed to help you present and defend your project. For every important file in the codebase, it explains **why it exists** (the design choice), **what it actually does**, and **how it connects** to the rest of the system. 
-
-If a teacher asks, *"Why did you separate X into this file?"* or *"How does Y work?"*, you will find the answers here.
+When an examiner or reviewer asks *"Why did you split this into two databases?"* or *"Which file actually handles language switching?"*, this guide gives you the direct, plain-English answer for every folder and file in the project.
 
 ---
 
-## 1. Application Entry Points & Frontend
+## 1. Entry Points & Frontends (`frontend/`, `ui/`, `api/`, `embarko_backend/`)
 
-### `ui/app.py`
-* **Why this?** You need a user-facing interface that isn't just a terminal. Streamlit is chosen because it allows rapid prototyping of Python-based data applications without writing complex React/JavaScript code.
-* **What it does:** Renders the web-based chat interface. It captures user input, displays chat history, and makes HTTP requests to your backend API.
-* **Connections:** It doesn't process data directly. Instead, it acts as a client calling `api/routes/knowledge.py` and `api/routes/multimodal.py`. Run via `streamlit run ui/app.py`.
+### `frontend/` (React 19 + Vite 7 — Sumitra Hospital Web Portal)
+* **Why we built it:** While Streamlit is great for data-science prototypes, a hospital and patient-relations portal looks and feels much more natural as a fast, responsive single-page web application with dark/light mode, top navigation, live doctor slot pickers, and a floating 24x7 Care Assistant drawer.
+* **Key files:**
+  * [`frontend/src/api.js`](frontend/src/api.js) — Automatically talks to `http://127.0.0.1:8000` when you run locally and switches to `https://sumitra-hospital-api.embarko.app` when hosted on Embarko.
+  * [`frontend/src/App.jsx`](frontend/src/App.jsx) — Top navigation shell mounting all seven hospital views plus the floating [`ChatbotWidget.jsx`](frontend/src/components/ChatbotWidget.jsx).
+  * [`frontend/src/pages/`](frontend/src/pages/) — `HomePage.jsx`, `DepartmentsPage.jsx`, `DoctorsAppointmentPage.jsx`, `DiagnosticsTriagePage.jsx`, `HealthLibraryPage.jsx`, `MedicalResearchPage.jsx`, and `PatientRelationsPage.jsx`.
 
-### `api/main.py`
-* **Why this?** This is the heart of the backend. By using FastAPI, you get high-performance, asynchronous endpoints with automatic Swagger documentation. Separating the backend (FastAPI) from the frontend (Streamlit) is a standard microservices pattern that allows both to scale independently.
-* **What it does:** Initializes the FastAPI application, configures CORS (allowing the frontend to talk to the backend), and mounts the routers from `api/routes/`.
-* **Connections:** Executed by `uvicorn` (the server). It imports and registers `ingestion.py`, `knowledge.py`, and `multimodal.py`.
+### `ui/` (Streamlit Multi-Page Dashboards)
+* **Why we kept it:** Tasks 3 and 4 specifically asked for Streamlit views with interactive inspection tools (rank internals, PyVis concept networks, Plotly sentiment timelines, and A/B sentiment toggles). Both `frontend/` and `ui/` talk to the exact same FastAPI backend.
 
-### `api/schemas.py`
-* **Why this?** When building an API, you must strictly define what data comes in and what goes out. This prevents malformed data from crashing your app.
-* **What it does:** Uses Pydantic to define data models (like `QueryRequest`, `IngestionResponse`). FastAPI uses these to automatically validate incoming JSON payloads.
-* **Connections:** Imported by all the route files in `api/routes/`.
+### `api/main.py` & `api/routes/` (Full Local FastAPI Backend)
+* **Why FastAPI:** If heavy embedding, NER, and translation models lived inside the UI process, every button click would block or reload weights. Running FastAPI on Uvicorn (`port 8000`) keeps all models warm in memory, validates requests with Pydantic v2 (`api/schemas.py`), and gives us interactive Swagger docs at `/docs`.
+* **Route modules:**
+  * `api/routes/appointments.py` — List doctors (`Doctor 1`–`Doctor 8`), check slots, book, reschedule, and cancel OPD appointments.
+  * `api/routes/ingestion.py` & `knowledge.py` — Task 1 incremental document sync and cited RAG Q&A.
+  * `api/routes/multimodal.py` — Task 2 multipart image + text chat with conversation memory.
+  * `api/routes/medical.py` — Task 3 MedQuAD clinical Q&A, entity extraction, and safety guardrails.
+  * `api/routes/arxiv.py` — Task 4 arXiv CS search, adaptive summaries, follow-up chat, 2D maps, and concept graphs.
+  * `api/routes/sentiment.py` — Task 5 sentiment analysis, conversation mood history, and 👍/👎 CSAT feedback.
+  * `api/routes/multilingual.py` — Task 6 & unified 5-language + Hinglish conversational endpoint.
 
----
-
-## 2. API Routes (The Network Layer)
-
-### `api/routes/ingestion.py`
-* **Why this?** You need a dedicated endpoint to trigger the process of reading new documents into the system.
-* **What it does:** Provides endpoints (like `POST /ingest`) to start processing documents. 
-* **Connections:** When hit, it creates an instance of `IngestionPipeline` (from `src/chatbot/ingestion/pipeline.py`) and executes it.
-
-### `api/routes/knowledge.py`
-* **Why this?** This handles standard text-based question-answering. Separating it from ingestion keeps the API organized logically.
-* **What it does:** Receives a user's question, asks the `ResponseGenerator` for an answer, and returns it.
-* **Connections:** Calls the core generation logic in `src/chatbot/generation/generator.py`.
-
-### `api/routes/multimodal.py`
-* **Why this?** Handling queries with images requires different logic than pure text queries. A separate route keeps image-handling clean and isolated.
-* **What it does:** Accepts both text and image uploads, routing them appropriately to the multimodal system.
-* **Connections:** Calls `MultimodalRouter` in `src/chatbot/multimodal/router.py`.
+### `embarko_backend/main.py` (256 MB-Safe Cloud Backend)
+* **Why a dedicated cloud entry point:** Cloud containers on Embarko have a strict 256 MB RAM ceiling and no local Ollama or PostgreSQL server. `embarko_backend/main.py` exposes the exact same REST routes using ~40 MB of RAM via pure-Python Okapi BM25, SHA-256 KB chunking, compact MedQuAD/arXiv slices, deterministic safety/sentiment/Hinglish rules, and persistent `DATA_DIR` appointment storage.
 
 ---
 
-## 3. Core Chatbot Systems (`src/chatbot/`)
+## 2. Shared Storage & AI Core (`src/chatbot/`)
 
-### `config.py`
-* **Why this?** Hardcoding things like database URLs, API keys, or folder paths is bad practice. Centralizing them makes the app easy to configure across different environments (dev, test, prod).
-* **What it does:** Uses Pydantic `BaseSettings` to load environment variables from a `.env` file into structured Python objects.
-* **Connections:** Imported literally everywhere in the app whenever a setting (like a file path or model name) is needed.
+### `config.py` & `config/settings.yaml`
+* Centralizes every setting (chunk sizes, model names, thresholds, protected terms, and `.env` database variables) into typed Python dataclasses so nothing is hardcoded inside business logic.
 
 ### `db/models.py` & `db/engine.py`
-* **Why this?** To track what documents have been ingested and to remember past conversations, you need a relational database (SQL). SQLAlchemy is an ORM (Object-Relational Mapper) that lets you write Python classes instead of raw SQL queries.
-* **What it does:** 
-  * `models.py`: Defines the database tables (`Source`, `Document`, `Chunk`, `Message`) as Python classes.
-  * `engine.py`: Manages the actual connection to the database (typically SQLite or PostgreSQL) and provides session handling.
-* **Connections:** Used by the Ingestion Pipeline (to track documents) and Memory Manager (to track chats).
+* Defines our 7 SQLAlchemy tables: `Source`, `Document`, `Chunk`, `IngestionRun`, `IngestionLog`, `Conversation`, and `Message`.
+* **Design choice:** PostgreSQL is our **Single Source of Truth** for document versions, SHA-256 content hashes, audit logs, and chat turns (`metadata_json`). We use SQLite-compatible JSON/Array variants so unit tests (`pytest`) run in-memory without needing a live Postgres daemon.
 
-### `vectorstore/faiss_store.py`
-* **Why this?** Standard SQL databases are terrible at similarity searches (e.g., "Find text that means the same thing as this question"). FAISS is a library optimized for finding similar high-dimensional vectors instantly.
-* **What it does:** Wraps the FAISS index. It provides methods to `add()` new vectors or `search()` for existing ones.
-* **Connections:** Called by the Ingestion Pipeline to save document embeddings, and by the Retriever to find relevant documents during a chat.
-
-### `embeddings/encoder.py`
-* **Why this?** AI models understand numbers, not text. You must convert text into a mathematical vector (an embedding) where similar sentences have similar vectors.
-* **What it does:** Uses `sentence-transformers` to turn text chunks into dense vector embeddings.
-* **Connections:** Called during ingestion (to embed documents) and during retrieval (to embed the user's question).
+### `embeddings/encoder.py` & `vectorstore/faiss_store.py`
+* `encoder.py` lazily loads `sentence-transformers/all-MiniLM-L6-v2` as a singleton and outputs L2-normalized 384-dimensional vectors (so fast inner product equals exact cosine similarity).
+* `faiss_store.py` wraps `faiss.IndexFlatIP(384)` inside `faiss.IndexIDMap`. That 1-to-1 mapping between PostgreSQL `Chunk.id` and the FAISS vector ID is what lets us delete or update single documents in milliseconds without rebuilding the index.
 
 ---
 
-## 4. The Ingestion Pipeline (Data Processing)
+## 3. Task-by-Task Core Modules
 
-### `ingestion/pipeline.py`
-* **Why this?** Bringing a document into an AI system is a multi-step process (Read -> Clean -> Chunk -> Embed -> Save). The Pipeline design pattern orchestrates these steps cleanly.
-* **What it does:** The boss of ingestion. It creates the source reader, runs the text through the cleaner and chunker, gets embeddings, and saves everything to SQL and FAISS.
-* **Connections:** Uses `chunker.py`, `cleaner.py`, `faiss_store.py`, and `models.py`.
+### Task 1: Incremental Ingestion & RAG (`ingestion/`, `retrieval/`, `generation/`)
+* `ingestion/sources/local_files.py` — Scans folders for `.txt`, `.md`, `.pdf`, `.html`, and `.json` files.
+* `ingestion/cleaner.py` & `chunker.py` — Strips control noise while preserving technical model codes and splits text into `1000`-character chunks with `200`-character overlap on sentence boundaries.
+* `ingestion/pipeline.py` — Acquires a PostgreSQL advisory lock (`pg_try_advisory_lock`), compares scanned SHA-256 hashes against active DB rows, and processes **New**, **Unchanged** (skipped), **Modified** (supersedes old version + prunes old FAISS IDs + indexes version $N+1$), and **Deleted** files transactionally.
+* `retrieval/retriever.py` & `generation/generator.py` — Searches FAISS, verifies active chunks in PostgreSQL, and prompts local Ollama `mistral` (or falls back to verbatim retrieved passages if Ollama is offline).
 
-### `ingestion/chunker.py` & `ingestion/cleaner.py`
-* **Why this?** LLMs have a context limit; they can't read a 1000-page book at once. You must break documents into smaller "chunks". The cleaner removes weird formatting or junk characters before chunking.
-* **What it does:** Splits large text strings into smaller, overlapping segments (chunks).
-* **Connections:** Used exclusively by the `pipeline.py`.
+### Task 2: Multimodal Vision & Memory (`multimodal/`, `memory/`)
+* `vision.py` — Checks file size (`<= 5 MB`), converts images to RGB JPEG (`<= 2048px`) with Pillow, and asks Ollama `llava` to extract visible text, brands, status lights, and blurriness.
+* `evaluator.py` — Catches visually dependent questions missing an image, flags blurry photos for re-upload, and warns when a user's stated brand contradicts visible image labels.
+* `memory/manager.py` & `multimodal/router.py` — Joins the last 6 conversation turns with the visual description and retrieved knowledge chunks to answer follow-up questions accurately.
 
-### `ingestion/sources/local_files.py`
-* **Why this?** Abstracting the source of data means you could easily add a `S3BucketSource` or `WebScraperSource` later without rewriting the pipeline.
-* **What it does:** Specifically reads `.txt`, `.pdf`, or other files from a local directory.
+### Tasks 3 & 4: Shared Hybrid Search, MedQuAD & arXiv (`domains/`, `medical/`, `arxiv/`)
+* `domains/bm25.py`, `hybrid_index.py`, `reranker.py` — Vectorized SciPy CSR Okapi BM25 + FAISS dense search fused via Reciprocal Rank Fusion ($k=60$) and re-scored on the top 20 candidates by `cross-encoder/ms-marco-MiniLM-L-6-v2`.
+* `medical/` (`medquad.py`, `ner.py`, `intent.py`, `safety.py`, `service.py`) — Pre-retrieval emergency triage (`108 / 112 / 911`), hybrid 29,227-term UMLS + DistilBERT (`d4data/biomedical-ner-all`) entity recognition, 16-category intent boosting, and verbatim NIH answers.
+* `arxiv/` (`dataset.py`, `extraction.py`, `service.py`) — 60,000 CS papers, TF-IDF + KeyBERT-MMR keyphrases, ordinal/pronoun query rewriting, Beginner/Intermediate/Expert explanations, PCA → t-SNE 2D maps, and PyVis co-occurrence graphs.
 
----
-
-## 5. RAG (Retrieval-Augmented Generation) & LLMs
-
-### `retrieval/retriever.py`
-* **Why this?** When a user asks a question, the AI needs context to avoid hallucinating. The Retriever is responsible for finding that context.
-* **What it does:** Takes the user's query, embeds it, asks `FaissStore` for similar vectors, and returns the corresponding text chunks.
-* **Connections:** Called by the `ResponseGenerator` right before talking to the LLM.
-
-### `generation/generator.py`
-* **Why this?** This is the brain of the chatbot. It combines the user's prompt with the retrieved context so the LLM can give an informed answer.
-* **What it does:** Manages the RAG workflow: gets the query -> calls Retriever -> formats the prompt -> calls the LLM -> returns the answer.
-* **Connections:** Called by API routes. Depends heavily on `retriever.py` and the LLM client.
-
-### `llm/base.py` & `llm/ollama.py`
-* **Why this?** The `BaseLLMClient` is an interface (a contract). By using this, you aren't locked into Ollama. You could swap to OpenAI tomorrow by just creating an `OpenAIClient` that inherits from `base.py`, without rewriting the whole app.
-* **What it does:** Sends the final prompt to the local Ollama server and streams back the generated text.
-* **Connections:** Used by the `ResponseGenerator`.
-
----
-
-## 6. Memory & Multimodal
-
-### `memory/manager.py`
-* **Why this?** Without memory, the AI treats every message as the first message. The manager maintains chat history.
-* **What it does:** Saves user inputs and AI outputs to the SQL database. When a new query comes in, it fetches recent messages so the LLM has conversational context.
-* **Connections:** Called by API routes to load/save messages for the current session.
-
-### `multimodal/router.py` & `vision.py`
-* **Why this?** If the user uploads an image, standard text RAG won't work. The router decides what kind of processing is needed.
-* **What it does:** Analyzes the request. If there's an image, it passes it to `vision.py` to run it through a vision model (like LLaVA). If it's just text, it passes it to the standard `generator.py`.
-* **Connections:** Called by `api/routes/multimodal.py`.
-
----
-
-## Summary for your Defense
-If asked about architecture, emphasize **Modularity and Separation of Concerns**:
-1. **The UI (Streamlit)** is completely separate from the **Backend (FastAPI)**.
-2. **Data Storage** is split into two optimal systems: **SQLAlchemy/SQLite** for metadata and history, and **FAISS** for fast similarity vector searches.
-3. The RAG pipeline relies on abstractions (like `BaseLLMClient` or `BaseSource`) making the system highly extensible (easy to add new LLMs or data sources later).
+### Tasks 5 & 6: Sentiment, Multilingual Pivot & Appointments (`sentiment/`, `multilingual/`, `conversation/`, `hospital/`)
+* `sentiment/` (`lexicon.py`, `analyzer.py`, `tracker.py`, `policy.py`) — `twitter-xlm-roberta-base-sentiment` + negation/sarcasm rules, 6 support emotions, EWMA mood tracking, 7 tone policies, and automatic `CS-...` human escalation tickets on 2+ consecutive negative turns.
+* `multilingual/` (`detector.py`, `translator.py`, `context.py`) — Script + Hinglish + `lingua` language ID with a 3-turn Bayesian conversation prior, protected-span masking (`__SPAN_i__`), NLLB-200 / OPUS-MT translation to an English reasoning pivot, and cross-lingual pronoun rewriting.
+* `conversation/pipeline.py` — Chains Task 6 language pivot, Task 5 sentiment tone adaptation, Task 2 multimodal RAG, and output localization into one clean pipeline.
+* `hospital/service.py` — Thread-safe doctor registry (`Doctor 1`–`Doctor 8`) and natural-language appointment booking, rescheduling, cancellation, and status lookup.

@@ -4,9 +4,9 @@ import Icon from '../icons.jsx';
 
 const COMMON_TOPICS = [
   'What are the hospital visiting hours and ICU rules?',
-  'What is the warranty policy for the SmartWidget Pro monitoring device?',
-  'How do I power on the SmartWidget Pro if the indicator light stays off?',
-  'What is the return policy for unused patient monitoring equipment?',
+  'What is neuroplasticity and how can I boost BDNF naturally?',
+  'What is a dopamine detox and what is the 7-day behavioral reset protocol?',
+  'What is the difference between tonic baseline dopamine and phasic spikes?',
 ];
 
 export default function HealthLibraryPage() {
@@ -84,8 +84,8 @@ export default function HealthLibraryPage() {
     <div>
       <div className="section-heading">
         <div>
-          <h2>Hospital Policies, Patient Guides &amp; Device Manuals</h2>
-          <p>Search verified hospital circulars, ICU visitation rules, and approved medical device documentation.</p>
+          <h2>Hospital Policies, Neuroplasticity &amp; Patient Health Guides</h2>
+          <p>Search verified hospital circulars, ICU visitation rules, neuroplasticity rehabilitation guides, and dopamine reset protocols.</p>
         </div>
         <button className="btn btn-primary" onClick={syncDocuments} disabled={loading}>
           <Icon name="refresh" size={15} />

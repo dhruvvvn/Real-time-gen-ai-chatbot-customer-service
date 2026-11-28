@@ -16,7 +16,7 @@ class DatabaseConfig:
     host: str = os.getenv("DB_HOST", "localhost")
     port: int = int(os.getenv("DB_PORT", "5432"))
     user: str = os.getenv("DB_USER", "postgres")
-    password: str = os.getenv("DB_PASSWORD", "postgres")
+    password: str = os.getenv("DB_PASSWORD", "")
     name: str = os.getenv("DB_NAME", "chatbot_db")
     pool_size: int = 5
     max_overflow: int = 10

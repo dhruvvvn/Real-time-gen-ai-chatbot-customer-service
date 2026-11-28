@@ -13,11 +13,11 @@ const LANGUAGES = {
 
 const PATIENT_INQUIRIES = [
   'Book an appointment with Doctor 1 at 10:30 AM for Rahul Sharma phone 9876543210',
-  'What is the warranty for SmartWidget Pro?',
-  'मेरा SmartWidget Pro चालू नहीं हो रहा, मुझे क्या करना चाहिए?',
-  'Mera device restart nahi ho raha, what should I do?',
-  '¿Y cuánto tiempo debo cargarlo?',
-  'Merci ! Et comment puis-je le retourner ?',
+  'What is neuroplasticity and how does sleep help brain rewiring?',
+  'डोपामिन डिटॉक्स क्या है और 7-दिन का प्रोटोकॉल क्या है?',
+  'Mera dopamine detox kaise shuru karu, screen addiction bahut badh gaya hai?',
+  '¿Cuáles son los horarios de visita del hospital y las reglas de la UCI?',
+  'Merci ! Et comment puis-je améliorer la neuroplasticité naturellement ?',
 ];
 
 export default function PatientRelationsPage() {
