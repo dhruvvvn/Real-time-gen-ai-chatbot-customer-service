@@ -1,169 +1,173 @@
-# Sumitra Multispecialty Hospital & Research Centre — Real-Time GenAI Chatbot Platform
+# Real-Time GenAI Customer Service Chatbot (Sumitra Hospital Portal)
 
-**Repository:** `Real-time-gen-ai-chatbot-customer-service`  
-**Team:** Dhruv Naxine, Toshit Rewatkar, Anshuraj Singh
+Built by **Dhruv Naxine**, **Toshit Rewatkar**, and **Anshuraj Singh** during our 6-month AI/ML internship.
 
----
-
-## 🌐 Live Cloud Deployment (Embarko Links)
-
-The project is deployed live on **Embarko** using a two-app cloud architecture:
-
-- **🚀 Live Web Application (React 19 Hospital Portal):**  
-  **[https://sumitra-hospital.embarko.app](https://sumitra-hospital.embarko.app)**
-- **⚡ Live Cloud API Backend (FastAPI):**  
-  **[https://sumitra-hospital-api.embarko.app](https://sumitra-hospital-api.embarko.app)**
-  - **Interactive Swagger API Docs:** [https://sumitra-hospital-api.embarko.app/docs](https://sumitra-hospital-api.embarko.app/docs)
-  - **Live Health Check Endpoint:** [https://sumitra-hospital-api.embarko.app/health](https://sumitra-hospital-api.embarko.app/health)
+Live Demo (Embarko):
+- **Web App (React 19):** https://sumitra-hospital.embarko.app
+- **Cloud API (FastAPI):** https://sumitra-hospital-api.embarko.app
+- **API Docs (Swagger):** https://sumitra-hospital-api.embarko.app/docs
+- **Health Endpoint:** https://sumitra-hospital-api.embarko.app/health
 
 ---
 
-## What This Project Actually Is
+## About the Project
 
-Most customer-support chatbots fail in the real world for predictable reasons: their knowledge freezes the moment product or hospital policies change, they cannot inspect a photo when a user uploads a device label or scan, they hallucinate on medical or scientific questions, and they lose track of context when a frustrated user switches languages or mixes Hinglish with English.
+When we were given six separate chatbot tasks for the internship, building six standalone scripts felt like the wrong way to go. In actual customer support or a hospital helpdesk, a person uses one assistant that handles policies, photos, clinical questions, mood changes, and language switches in the same place.
 
-Instead of building six disconnected mini-projects for our internship tasks, we built **one unified, local-first AI platform** deployed as the **Sumitra Multispecialty Hospital & Research Centre** portal. A single FastAPI backend, PostgreSQL database, and FAISS vector core power six specialized modules plus real-time OPD doctor appointment booking:
-
-1. **Task 1 — Dynamic Knowledge Base (Incremental RAG):** Scans local folders (`data/knowledge_sources/sample/`), fingerprints documents with **SHA-256 hashes**, tracks versions in **PostgreSQL**, and updates **FAISS** (`IndexIDMap(IndexFlatIP)`) incrementally. Only new, modified, or deleted file chunks are touched—never rebuilding the whole index from scratch.
-2. **Task 2 — Multimodal Vision Assistant:** Accepts images alongside text. Uses **Pillow** for sanitization, local **LLaVA** (via Ollama) to extract visual evidence, **MultimodalEvaluator** to catch missing/blurry photos or brand contradictions, and **MemoryManager** to carry a 6-turn conversation window into RAG retrieval.
-3. **Task 3 — Clinical Medical Q&A (NIH MedQuAD):** Indexes **16,343 unique answered medical Q&As** (parsed from 47,441 NIH XML records across 12 agencies from the official [MedQuAD dataset](https://github.com/abachaa/MedQuAD)). Pairs **FAISS dense search + SciPy CSR Okapi BM25** via **Reciprocal Rank Fusion (RRF)** and a **Cross-Encoder reranker** (`ms-marco-MiniLM-L-6-v2`), reaching **91.3% Recall@5**. Includes a 29,227-term UMLS + DistilBERT (`d4data/biomedical-ner-all`) medical entity recognizer, 16-category intent boosting, verbatim extractive mode (zero medical hallucination), and pre-retrieval emergency triage (`108 / 112 / 911`).
-4. **Task 4 — arXiv Computer Science Research Expert:** Streams and reservoir-samples **60,000 CS research papers** from the 2.4M records in the official [Cornell University arXiv Kaggle dataset](https://www.kaggle.com/datasets/Cornell-University/arxiv). Supports **KeyBERT + MMR** concept extraction, adaptive explanation depth (`beginner`, `intermediate`, `expert`), ordinal/pronoun follow-up rewriting (*"summarize the second paper"*), interactive **2D PCA → t-SNE paper cluster maps**, and **PyVis concept co-occurrence graphs**.
-5. **Task 5 — Sentiment-Aware Support Engine:** Detects `positive`, `neutral`, and `negative` sentiment (`cardiffnlp/twitter-xlm-roberta-base-sentiment` + offline negation-aware lexicon and sarcasm guard), identifies 6 fine-grained support emotions (`frustration`, `anger`, `confusion`, `urgency`, `gratitude`, `handoff_request`), tracks rolling polarity with **EWMA** ($\alpha = 0.5$), adapts tone across 7 policies, and automatically generates a human escalation ticket (`CS-...`) when `negative_streak >= 2`.
-6. **Task 6 — Multilingual & Hinglish Assistant:** Supports **English, Hindi (Devanagari), Hinglish (romanized Hindi-English code-mixing), Spanish, and French**. Uses Unicode script checks, a Hinglish lexicon, and `lingua` n-gram language ID weighted with a **3-turn conversation prior** (so short replies like `"no"`, `"ok"`, `"si"` don't flip languages). Masks protected terms (`Sumitra Hospital`, `Neuroplasticity`, `Dopamine Detox`, `BDNF`, `SmartWidget Pro`) before translating through an **English reasoning pivot** (`NLLB-200` / `OPUS-MT`) and resolves foreign-language follow-up pronouns across mid-chat language switches.
-7. **Live Hospital OPD Appointment Desk:** Lets patients list doctors (`Doctor 1`–`Doctor 8`), check live time slots, and **book, reschedule, or cancel OPD appointments** either through the interactive web UI or in natural language via the 24x7 Care Assistant chatbot, backed by thread-safe double-booking conflict prevention.
+So we put everything into a single application built around **Sumitra Multispecialty Hospital & Research Centre**. One FastAPI backend (`api/main.py`) runs on top of PostgreSQL, FAISS, and local open-source models (no paid API keys required), and connects to both our main React 19 web portal (`frontend/`) and the Streamlit views (`ui/`). On top of the six internship tasks, we also wired in a working OPD doctor appointment booking system (`Doctor 1` to `Doctor 8`) that responds to both normal form clicks and chat messages.
 
 ---
 
-## System Architecture at a Glance
+## Tasks Implemented (In Order)
+
+### Task 1: Dynamic Knowledge Base
+Support policies and manuals change all the time, and re-indexing every document on each edit wastes compute and causes duplicate vectors.
+- Scans configured local folders (`data/knowledge_sources/sample/`) for `.txt`, `.md`, `.pdf`, `.html`, and `.json` files.
+- Computes SHA-256 hashes per file and compares them against active records in PostgreSQL under an advisory lock (`pg_try_advisory_lock`).
+- New files get cleaned, split into 1,000-character chunks (200 overlap), embedded with `sentence-transformers/all-MiniLM-L6-v2` (384-D), and stored in FAISS (`IndexIDMap` over `IndexFlatIP`) using PostgreSQL `chunk.id` as the vector ID.
+- Unchanged files are skipped. Modified files mark the old version `superseded`, delete the old IDs from FAISS, and write version `N + 1`. Deleted files are purged from search immediately.
+- Main files: `src/chatbot/ingestion/pipeline.py`, `src/chatbot/vectorstore/faiss_store.py`, `src/chatbot/retrieval/retriever.py`, `api/routes/ingestion.py`, `api/routes/knowledge.py`.
+
+### Task 2: Multimodal AI Assistant (Text + Images)
+Users often upload a photo of a device label, error light, or report instead of typing out details.
+- Validates uploaded files with Pillow (5 MB max, resized to <= 2048 px RGB JPEG) and stores them with generated UUID filenames.
+- Runs local `llava:latest` via Ollama to extract visible text, brand/model cues, and blurriness.
+- Checks for edge cases before answering: if someone asks "what is this?" with no image attached, or sends a blurry shot, it asks for a clearer picture instead of guessing. If the brand they typed conflicts with the label in the photo, it flags the mismatch.
+- Keeps the last 6 conversation turns in PostgreSQL (`MemoryManager`) so follow-up questions keep context without re-uploading the image.
+- Main files: `src/chatbot/multimodal/vision.py`, `evaluator.py`, `router.py`, `src/chatbot/memory/manager.py`, `api/routes/multimodal.py`.
+
+### Task 3: Medical Q&A Chatbot (NIH MedQuAD)
+Medical questions are high-stakes, so guessing or hallucinating dosage advice is off-limits.
+- Built on the official **NIH MedQuAD** dataset (https://github.com/abachaa/MedQuAD): parsed 11,274 XML files (47,441 total Q&As across 12 NIH institutes) into **16,343 unique active answered Q&As**.
+- Uses hybrid search combining dense FAISS vectors and a SciPy CSR Okapi BM25 index via Reciprocal Rank Fusion (`k = 60`), followed by a `cross-encoder/ms-marco-MiniLM-L-6-v2` reranker on the top 20 results. On our 300-query test set, Recall@5 went from 74% (BM25) and 78% (dense) up to **91.3%** (MRR@10 = 0.76).
+- Extracts `DISEASE`, `SYMPTOM`, `TREATMENT`, and `TEST` entities by merging a 29,227-term UMLS gazetteer with `d4data/biomedical-ner-all` (DistilBERT), and boosts matching question intents across 16 NIH `qtype` categories.
+- Defaults to verbatim NIH answers so nothing gets invented. Emergency phrases (chest pain, stroke, overdose, self-harm) bypass retrieval completely and return emergency helpline numbers (`108 / 112 / 911`).
+- Main files: `src/chatbot/medical/`, `src/chatbot/domains/hybrid_index.py`, `api/routes/medical.py`.
+
+### Task 4: arXiv Computer Science Domain Expert
+Built on the official **Cornell University arXiv** dataset from Kaggle (https://www.kaggle.com/datasets/Cornell-University/arxiv).
+- Streams the snapshot zip directly without unpacking gigabytes to disk and uses Algorithm R reservoir sampling to pull **60,000 Computer Science papers** (`cs.AI`, `cs.CL`, `cs.LG`, `cs.CV`, `cs.IR`, `cs.NE`, year >= 2018).
+- Reuses the same hybrid FAISS + BM25 + Cross-Encoder engine as Task 3 (180,558 BM25 vocab terms).
+- Extracts concepts using corpus TF-IDF and KeyBERT with Maximal Marginal Relevance (MMR), plus regex extraction for datasets, models, and metrics.
+- Tracks `focus_papers` per session so follow-ups like "summarize the second paper" or "how does it compare to RNNs?" resolve cleanly, and adjusts explanation depth between `beginner`, `intermediate`, and `expert`.
+- Renders 2D PCA-to-t-SNE paper scatter maps, PyVis concept co-occurrence graphs, and yearly concept trends.
+- Main files: `src/chatbot/arxiv/`, `scripts/prepare_arxiv_subset.py`, `scripts/build_arxiv_index.py`, `api/routes/arxiv.py`.
+
+### Task 5: Sentiment-Aware Customer Support
+A bot that gives the same generic reply to someone complaining for the third time only makes things worse.
+- Uses `cardiffnlp/twitter-xlm-roberta-base-sentiment` with an offline 5-language negation-aware lexicon fallback so it still works without model downloads.
+- Adds a sarcasm check (catching things like "Great, it broke again!" as `negative`) and detects 6 support emotions: `frustration`, `anger`, `confusion`, `urgency`, `gratitude`, and `handoff_request`.
+- Tracks conversation mood over time with an exponentially weighted moving average (`alpha = 0.5`) and consecutive negative streak counter.
+- Picks from 7 tone strategies (`escalate`, `apologize`, `acknowledge`, `simplify`, `prioritize`, `warm`, `standard`). Two negative turns in a row or an explicit request for a person generates a human hand-off ticket (`CS-...`).
+- Logs thumbs-up/down and 1-5 CSAT ratings inside PostgreSQL `metadata_json`. Reached **93.33% accuracy (0.933 Macro-F1)** on `data/eval/sentiment_cs.jsonl`.
+- Main files: `src/chatbot/sentiment/`, `api/routes/sentiment.py`.
+
+### Task 6: Multilingual & Code-Mixed Conversations
+Supports **English (`en`)**, **Hindi (`hi`)**, **Hinglish (`hinglish`)**, **Spanish (`es`)**, and **French (`fr`)** in the same conversation.
+- Detects language via Devanagari script checks, a Hinglish word list, and `lingua-language-detector`. Short ambiguous replies like `"no"`, `"ok"`, or `"si"` are weighted against the last 3 conversation turns so the language does not flip randomly.
+- Masks protected terms (`Sumitra Hospital`, `Neuroplasticity`, `Dopamine Detox`, `BDNF`, `SmartWidget Pro`) and URLs with `__SPAN_i__` placeholders before translating via `facebook/nllb-200-distilled-600M` (or `Helsinki-NLP/opus-mt-*` / Hinglish glossing) into an English reasoning pivot.
+- Stores `pivot_en` and tracked entities in conversation metadata so switching languages mid-chat (for example, asking in English and following up with a pronoun in Spanish or Hinglish) still pulls the exact same knowledge chunks before translating the answer back.
+- Scored **100% (18/18)** on language identification and **100% (2/2)** on mixed-language segmentation on `data/eval/multilingual_eval.jsonl`.
+- Main files: `src/chatbot/multilingual/`, `src/chatbot/conversation/pipeline.py`, `api/routes/multilingual.py`.
+
+### Extra Integration: Hospital OPD Appointments
+Patients can list doctors (`Doctor 1` to `Doctor 8`), view available time slots, and book, reschedule, or cancel appointments from the **Doctors & Appointments** page or straight from the 24x7 chat widget. Slot checks run behind a `threading.Lock` to stop double-booking (`src/chatbot/hospital/service.py`, `api/routes/appointments.py`).
+
+---
+
+## How the Pieces Fit Together
 
 ```text
-┌────────────────────────────────────────────────────────────────────────────┐
-│  React 19 Hospital Portal (frontend/ :5173)  OR  Streamlit UI (ui/ :8501)  │
-│  [Hospital Home] [Specialties] [Doctors & Appointments] [Clinical Triage]  │
-│  [Policies & Guides] [Research Institute] [Multilingual Desk] + [24x7 Bot] │
-└─────────────────────────────────────┬──────────────────────────────────────┘
-                                      │ REST JSON / Multipart Form-Data
-┌─────────────────────────────────────▼──────────────────────────────────────┐
-│                        FastAPI Backend (api/main.py :8000)                 │
-│  /health  /appointments  /ingestion  /knowledge  /chat/multimodal          │
-│  /medical  /arxiv  /sentiment  /feedback  /multilingual                    │
-└──┬──────────────────┬────────────────────┬──────────────────┬──────────────┘
-   │                  │                    │                  │
-┌──▼──────────┐ ┌─────▼────────────────┐ ┌─▼────────────┐ ┌───▼────────────┐
-│ Hospital OPD│ │ Tasks 1, 2, 5 & 6    │ │ Task 3       │ │ Task 4         │
-│ Appointments│ │ ConversationPipeline │ │ MedicalQABot │ │ ArxivExpert    │
-│ Doctors 1-8 │ │ ├─ LanguageDetector  │ │ ├─ Safety    │ │ ├─ Session &   │
-│ Slots/Book  │ │ ├─ NLLB/OPUS Pivot   │ │ ├─ Hybrid NER│ │ │  QueryRewrite│
-│ Cancel/Sync │ │ ├─ XLM-RoBERTa Sent. │ │ ├─ Intent    │ │ ├─ KeyBERT-MMR │
-│             │ │ ├─ EWMA + TonePolicy │ │ └─ Verbatim  │ │ └─ PCA+t-SNE / │
-│             │ │ └─ MultimodalRouter  │ │    NIH Ans   │ │    PyVis Graph │
-└──────┬──────┘ └──────────┬───────────┘ └──────┬───────┘ └───────┬────────┘
-       │                   │                    │                 │
-┌──────▼───────────────────▼────────────────────▼─────────────────▼──────────┐
-│                     Shared AI & Storage Foundation                         │
-│ • PostgreSQL 16 (SQLAlchemy 2.0): Sources, Docs, Chunks, Memory, Metadata  │
-│ • Dense Vector Store: FAISS (CPU) IndexIDMap(IndexFlatIP, 384-D MiniLM)    │
-│ • Sparse Keyword Engine: Okapi BM25 (SciPy CSR Sparse Matrix)              │
-│ • Fusion & Reranking: Reciprocal Rank Fusion (RRF k=60) + Cross-Encoder    │
-│ • Local LLM & VLM: Ollama (Mistral 7B / LLaVA) + Graceful Extractive Mode  │
-└────────────────────────────────────────────────────────────────────────────┘
+React 19 Web Portal (frontend/ :5173)  or  Streamlit UI (ui/ :8501)
+                              |
+                              v  HTTP / REST
+                  FastAPI Backend (api/main.py :8000)
+     +----------------+-------+--------+----------------+
+     v                v                v                v
+Hospital OPD   ConversationPipeline  MedicalQABot   ArxivExpert
+(Doctors 1-8)  (Tasks 1, 2, 5, 6)     (Task 3)       (Task 4)
+                      |                |                |
+                      v                v                v
+   PostgreSQL 16 + FAISS (IndexIDMap) + SciPy CSR BM25 + Ollama (Mistral / LLaVA)
+```
+
+If Ollama or PostgreSQL is not running locally, the backend degrades cleanly instead of throwing 500 errors: RAG endpoints return top verified passages verbatim, sentiment uses the local lexicon, and chat memory falls back to in-memory storage.
+
+---
+
+## Cloud Deployment Notes (Embarko)
+
+Embarko containers cap RAM at 256 MB and do not run local Ollama or PostgreSQL daemons. To host the portal live without rewriting our local setup, we run two Embarko apps:
+1. **`frontend/`** (`https://sumitra-hospital.embarko.app`) — React 19 UI. `frontend/src/api.js` points to `http://127.0.0.1:8000` on localhost and automatically switches to the Embarko API URL when deployed.
+2. **`embarko_backend/`** (`https://sumitra-hospital-api.embarko.app`) — Lightweight FastAPI server (~40 MB RAM) using pure-Python BM25 over compact slices of MedQuAD (1,200 records) and arXiv (970 records), SHA-256 knowledge base chunking, safety/NER/sentiment/Hinglish logic, and persistent appointment storage in `DATA_DIR`.
+
+---
+
+## Running Locally
+
+### Requirements
+- Python 3.12+, Node.js 18+
+- PostgreSQL 16 with a database named `chatbot_db` (optional for basic testing, required for full Task 1 versioning)
+- Ollama with `mistral` and `llava` pulled (optional; extractive fallback works without it)
+
+### Setup
+1. Copy `.env.example` to `.env` and set your local PostgreSQL credentials (`DB_USER`, `DB_PASSWORD`, `DB_NAME`). Never commit `.env`.
+2. Create the virtual environment and install dependencies:
+   ```bash
+   py -3.12 -m venv .venv
+   .venv\Scripts\pip install -r requirements.txt
+   ```
+3. Initialize the database and seed the default knowledge source (if using PostgreSQL):
+   ```bash
+   .venv\Scripts\python.exe scripts\init_db.py
+   .venv\Scripts\python.exe scripts\seed_sources.py
+   .venv\Scripts\python.exe scripts\run_ingestion.py 1
+   ```
+4. Build domain indexes (if you placed the raw MedQuAD / arXiv datasets under `data/raw/`):
+   ```bash
+   .venv\Scripts\python.exe scripts\build_medquad_index.py
+   .venv\Scripts\python.exe scripts\prepare_arxiv_subset.py
+   .venv\Scripts\python.exe scripts\build_arxiv_index.py
+   ```
+
+### Starting and Stopping the App (Windows)
+The entire platform runs from one launcher:
+- **`startapp.bat`** — Clears stale ports, starts Ollama (if installed), launches FastAPI on `http://127.0.0.1:8000`, waits for `/health`, and starts the React portal on `http://127.0.0.1:5173`.
+- **`zzstop.bat`** — Stops the local API and frontend processes.
+- **`zzhealth.bat`** — Runs a 5-step local check (syntax, Ollama models, PostgreSQL/API health, Task 1 sync, and Task 2 vision flow).
+
+If you want to open the Streamlit dashboards instead of React while the API is running:
+```bash
+.venv\Scripts\python.exe -m streamlit run ui/app.py
 ```
 
 ---
 
-## Official Task Datasets Used
+## Tests & Security Checks
 
-We strictly used the official datasets specified in the internship requirements (`tasks.md`):
-
-| Task | Official Dataset Source | Local Dataset & Index Paths | What Is Indexed |
-| :--- | :--- | :--- | :--- |
-| **Task 3 (Medical Q&A)** | **NIH MedQuAD Dataset**<br>https://github.com/abachaa/MedQuAD | • Raw XMLs: `data/raw/medquad/` (12 NIH agency folders, 11,274 XML files)<br>• Hybrid Index: `data/domain_indexes/medquad/` | **47,441 raw NIH Q&A pairs** filtered to **16,343 unique active answered Q&As** + **29,227 UMLS gazetteer entities**. |
-| **Task 4 (Domain Expert)** | **Cornell University arXiv Dataset**<br>https://www.kaggle.com/datasets/Cornell-University/arxiv | • Raw Archive: `data/raw/arxiv/arxiv.zip`<br>• Processed CS Subset: `data/processed/arxiv_cs_subset.jsonl`<br>• Hybrid Index: `data/domain_indexes/arxiv_cs/` | **60,000 Computer Science (`cs.*`) papers** reservoir-sampled from 2.4M arXiv records (FAISS 384-D + 180,558-term BM25 index). |
-| **Task 1 & 2 (Dynamic KB & Multimodal)** | Local Knowledge Sources & Multimodal Demo Images | • Docs: `data/knowledge_sources/sample/`<br>• Demo Images: `demo_images/`<br>• FAISS Index: `data/faiss_indexes/knowledge.index` | Hospital policies, pharmacy/pathology updates, Neuroplasticity & Dopamine Detox clinical guide, and multimodal test images. |
-| **Task 5 & 6 (Sentiment & Multilingual)** | Evaluation Benchmarks & Hospital OPD Registry | • Benchmarks: `data/eval/sentiment_cs.jsonl`, `data/eval/multilingual_eval.jsonl`<br>• OPD Registry: `data/hospital/hospital_appointments_dataset.json` | 30 multilingual sentiment/sarcasm test cases, 18 cross-lingual/code-mixed test cases, and 8 OPD doctors with live time slots. |
-
-*(Note: Large raw archives and prebuilt binary vector indexes under `data/raw/`, `data/processed/`, and `data/domain_indexes/` are excluded from Git tracking via `.gitignore` and hosted via Google Drive / rebuilt locally via `scripts/build_medquad_index.py` and `scripts/build_arxiv_index.py`.)*
-
----
-
-## Quick Start (Local Development)
-
-### 1. Prerequisites
-- **Python 3.12+**, **Node.js 18+**, and **PostgreSQL 16** (with a database named `chatbot_db`).
-- **Ollama** (optional but recommended for local generative answers):
-  ```bash
-  ollama pull mistral
-  ollama pull llava
-  ```
-  *(If Ollama or PostgreSQL is offline, every module automatically degrades to extractive/in-memory mode without crashing.)*
-
-### 2. Configure Environment
-Copy `.env.example` to `.env` and fill in your local PostgreSQL credentials:
-```ini
-DB_HOST=localhost
-DB_PORT=5432
-DB_USER=postgres
-DB_PASSWORD=your_db_password_here
-DB_NAME=chatbot_db
-OLLAMA_BASE_URL=http://localhost:11434
-```
-
-### 3. Launch in One Click (Windows)
-- **Full React 19 Hospital Portal + FastAPI Backend (Recommended):**
-  ```cmd
-  startapp.bat
-  ```
-  *(or `zzrun.bat` — opens FastAPI on `http://127.0.0.1:8000` and the React portal on `http://127.0.0.1:5173`)*
-- **Streamlit Multi-Page Dashboard + FastAPI Backend:**
-  ```cmd
-  run_all.bat
-  ```
-- **Stop All Running Servers:**
-  ```cmd
-  zzstop.bat
-  ```
-
----
-
-## Embarko Cloud Architecture Details
-
-Because Embarko containers run inside a **256 MB RAM** envelope without local Ollama or PostgreSQL daemons, we use Embarko's two-app deployment pattern:
-
-| Service | Embarko App ID | Live URL | What It Runs |
-| :--- | :--- | :--- | :--- |
-| **React 19 Web Portal** (`frontend/`) | `cmwooo5z001wwuk0fcplzod0t` | https://sumitra-hospital.embarko.app | Full Sumitra Hospital UI; automatically routes API requests to `127.0.0.1:8000` locally and `sumitra-hospital-api.embarko.app` in the cloud ([`frontend/src/api.js`](frontend/src/api.js)). |
-| **FastAPI Cloud Backend** (`embarko_backend/`) | `cmwooi64t01ufuk0frrxm7o6n` | https://sumitra-hospital-api.embarko.app | Lightweight (~40 MB RAM) FastAPI engine serving SHA-256 KB sync, BM25 RAG over hospital policies & neuroplasticity/dopamine guides, compact MedQuAD (1,200) & arXiv (970) indexes, medical NER & emergency guardrails, 5-language + Hinglish sentiment chat, and persistent OPD appointments in `DATA_DIR`. |
-
----
-
-## Security & Privacy Highlights
-
-- **Zero Hardcoded Secrets:** All database credentials and environment settings load exclusively through `.env` (`python-dotenv`), which is git-ignored. `.env.example` contains only safe placeholders.
-- **100% Local & Open-Weights AI:** No paid OpenAI/Anthropic/Google API keys are required; patient queries and uploaded images stay on-premise via Ollama and local HuggingFace weights.
-- **Upload & Input Sanitization:** Image uploads are capped at `5 MB`, verified and re-encoded to RGB JPEG (`<= 2048px`) via Pillow rather than trusting file extensions, and stored using server-generated UUID filenames to prevent path traversal.
-- **Clinical Safety Guardrails:** Life-threatening emergency expressions (chest pain, stroke, overdose, self-harm) are intercepted *before* retrieval or LLM generation, and personal medication dosing questions carry mandatory physician disclaimers.
-- **Concurrency & XSS Protection:** Incremental ingestion uses PostgreSQL advisory locks (`pg_try_advisory_lock`) per source, appointment booking uses thread-safe mutex locking (`threading.Lock`), and UI entity highlighting HTML-escapes all raw text before rendering badges.
-
----
-
-## Verification & Benchmarks
-
-Run the full automated test suite (51 unit & integration tests across all 6 tasks and hospital booking):
+Run the full automated suite (51 tests covering Tasks 1–6 and hospital OPD appointments):
 ```bash
 .venv\Scripts\python.exe -m pytest tests -q
 ```
 
-| Benchmark / Suite | Scope | Result |
-| :--- | :--- | :--- |
-| **Pytest Regression Suite** (`tests/`) | Tasks 1–6 + Hospital OPD Booking | **51 passed, 0 failed** |
-| **Task 3 MedQuAD Retrieval Ablation** (`scripts/evaluate_medquad.py`) | 300 lay-language clinical queries | **Recall@5: 91.3%**, **MRR@10: 0.76** (up from 74% BM25-only / 78% Dense-only) |
-| **Task 5 Sentiment Evaluation** (`scripts/evaluate_sentiment.py`) | `data/eval/sentiment_cs.jsonl` (`n = 30`) | **Accuracy: 93.33%**, **Macro-F1: 0.9327** |
-| **Task 6 Multilingual Evaluation** (`scripts/evaluate_multilingual.py`) | `data/eval/multilingual_eval.jsonl` (`n = 18`) | **Language ID: 100% (18/18)**, **Mixed-Lang: 100% (2/2)** |
+Basic security practices in place:
+- `.env`, raw archives, local indexes, and private notes are git-ignored; `src/chatbot/config.py` has no hardcoded default password.
+- Image uploads are size-capped at 5 MB, verified and re-encoded through Pillow, and saved under UUID names.
+- Clinical emergencies are caught deterministically before retrieval or generation.
+- Ingestion uses PostgreSQL advisory locks, appointment booking uses `threading.Lock`, and NER badge rendering escapes raw HTML.
 
 ---
 
-## Repository Guide & Documentation
+## Datasets Used
 
-- [`examples.md`](examples.md) — Copy-paste demo queries for every module (OPD booking, Neuroplasticity & Dopamine Detox RAG, MedQuAD, Multimodal scan, 5-language Hinglish chat, sentiment escalation, and arXiv research).
-- [`understanding.md`](understanding.md) — Plain-English code defense guide explaining why every folder and file exists and how they connect.
-- [`tasks.md`](tasks.md) — Official problem statements for Tasks 1 through 6.
+Large raw datasets and binary vector indexes are excluded from Git (see `.gitignore`) and hosted separately on Google Drive for submission:
+- **MedQuAD (Task 3):** `data/raw/medquad/` and `data/domain_indexes/medquad/`
+- **arXiv CS Subset (Task 4):** `data/processed/arxiv_cs_subset.jsonl` (from `data/raw/arxiv/arxiv.zip`) and `data/domain_indexes/arxiv_cs/`
+- **Small Knowledge Base, Demo Images, Eval Sets & OPD Registry:** Included directly in this repository under `data/knowledge_sources/sample/`, `demo_images/`, `data/eval/`, and `data/hospital/`.
+
+---
+
+## Other Docs in This Repo
+- [`examples.md`](examples.md) — Sample prompts for every module (appointments, neuroplasticity/dopamine guides, MedQuAD, image scan, multilingual/Hinglish, sentiment escalation, and arXiv).
+- [`understanding.md`](understanding.md) — File-by-file breakdown of what each module does and how they connect.
+- [`tasks.md`](tasks.md) — Original internship task descriptions (Tasks 1–6).
