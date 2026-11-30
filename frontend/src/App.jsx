@@ -59,11 +59,11 @@ export default function App() {
         <div className="ribbon-group">
           <span className="emergency-pill">
             <Icon name="ambulance" size={13} />
-            <span>24x7 Emergency &amp; Trauma: 0712-6699999 / 108</span>
+            <span>24x7 Emergency &amp; Trauma: 1800-000-0108 / 108</span>
           </span>
           <span className="ribbon-item">
-            <Icon name="pin" size={13} />
-            <span>Great Nag Road, Jagnade Square, Nagpur</span>
+            <Icon name="shield" size={13} />
+            <span>24x7 Tertiary Multispecialty Care · Digital Hospital Portal</span>
           </span>
         </div>
         <div className="ribbon-group">
@@ -72,7 +72,7 @@ export default function App() {
             <span>OPD: Mon – Sat, 9:00 AM – 7:00 PM (Doctors 1–8)</span>
           </span>
           <span className="ribbon-item">
-            <Icon name="shield" size={13} />
+            <Icon name="activity" size={13} />
             <span>Clinical AI Services: {health?.status === 'ok' ? 'Online' : 'Active'}</span>
           </span>
           <button
@@ -164,7 +164,7 @@ export default function App() {
             <div>24x7 Cardiac, Neuro, Ortho, Mother &amp; Child, Critical Care &amp; AI-Assisted Triage</div>
           </div>
           <div>
-            Emergency Helpline: 0712-6699999 · Ambulance: 108 · Consultants: Doctor 1 – Doctor 8
+            Emergency Helpline: 1800-000-0108 · Ambulance: 108 / 112 · Consultants: Doctor 1 – Doctor 8
           </div>
         </div>
       </footer>

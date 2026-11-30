@@ -153,7 +153,7 @@ export default function DiagnosticsTriagePage() {
               <div>
                 {medResult.mode === 'emergency' && (
                   <div className="callout callout-danger">
-                    CRITICAL MEDICAL ALERT: Please contact Emergency Helpline 0712-6699999 or 108 / 112 immediately.
+                    CRITICAL MEDICAL ALERT: Please contact Emergency Helpline 1800-000-0108 or 108 / 112 immediately.
                   </div>
                 )}
 

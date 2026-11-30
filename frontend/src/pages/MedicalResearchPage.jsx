@@ -79,10 +79,10 @@ export default function MedicalResearchPage() {
     }
   }
 
-  async function inspectPaper(arxivId) {
+  async function inspectPaper(arxivId, forcedDepth = null) {
     setLoading(true);
     try {
-      const res = await apiRequest(`/arxiv/paper/${encodeURIComponent(arxivId)}/summary?level=${depth}`);
+      const res = await apiRequest(`/arxiv/paper/${encodeURIComponent(arxivId)}/summary?level=${forcedDepth || depth}`);
       setSelectedPaper(res);
     } catch (err) {
       setError(err.message);
@@ -145,7 +145,12 @@ export default function MedicalResearchPage() {
               key={lvl}
               className={`btn btn-sm ${depth === lvl ? 'btn-primary' : ''}`}
               style={{ textTransform: 'capitalize' }}
-              onClick={() => setDepth(lvl)}
+              onClick={() => {
+                setDepth(lvl);
+                if (selectedPaper?.arxiv_id || selectedPaper?.id) {
+                  inspectPaper(selectedPaper.arxiv_id || selectedPaper.id, lvl);
+                }
+              }}
             >
               {lvl} View
             </button>
@@ -258,7 +263,7 @@ export default function MedicalResearchPage() {
             <h3 style={{ fontSize: '1rem', marginBottom: 8 }}>Structured Study Summary</h3>
             {selectedPaper ? (
               <div style={{ fontSize: '0.84rem' }}>
-                <div style={{ fontWeight: 700, marginBottom: 6 }}>{selectedPaper.paper?.title}</div>
+                <div style={{ fontWeight: 700, marginBottom: 6 }}>{selectedPaper.paper?.title || selectedPaper.title}</div>
                 <div className="callout" style={{ whiteSpace: 'pre-wrap' }}>
                   {selectedPaper.summary || selectedPaper.llm_summary || (selectedPaper.extractive_summary || []).join(' ')}
                 </div>

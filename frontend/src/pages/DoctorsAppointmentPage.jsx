@@ -16,8 +16,12 @@ export default function DoctorsAppointmentPage({ preset, onOpenChat }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [rescheduleRef, setRescheduleRef] = useState(null);
+  const [rescheduleDate, setRescheduleDate] = useState('');
+  const [rescheduleSlot, setRescheduleSlot] = useState('');
 
   async function loadAll(targetDate = date) {
+    setError('');
     try {
       const [docRes, apptRes] = await Promise.all([
         apiRequest(`/appointments/doctors?date=${encodeURIComponent(targetDate)}`),
@@ -101,6 +105,29 @@ export default function DoctorsAppointmentPage({ preset, onOpenChat }) {
       await apiRequest(`/appointments/${encodeURIComponent(refId)}/cancel`, {
         method: 'POST',
       });
+      await loadAll(date);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function startReschedule(appt) {
+    setRescheduleRef(appt.reference_id);
+    setRescheduleDate(appt.date);
+    setRescheduleSlot(appt.slot);
+  }
+
+  async function submitReschedule(refId) {
+    setLoading(true);
+    setError('');
+    try {
+      await apiRequest(`/appointments/${encodeURIComponent(refId)}/reschedule`, {
+        method: 'POST',
+        body: { date: rescheduleDate, slot: rescheduleSlot },
+      });
+      setRescheduleRef(null);
       await loadAll(date);
     } catch (err) {
       setError(err.message);
@@ -409,15 +436,68 @@ export default function DoctorsAppointmentPage({ preset, onOpenChat }) {
                   </td>
                   <td>
                     {a.status !== 'Cancelled' ? (
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        style={{ color: 'var(--brand-accent)' }}
-                        onClick={() => handleCancel(a.reference_id)}
-                        disabled={loading}
-                      >
-                        Cancel
-                      </button>
+                      rescheduleRef === a.reference_id ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                          <input
+                            type="date"
+                            className="input"
+                            style={{ padding: '2px 6px', fontSize: '0.73rem' }}
+                            value={rescheduleDate}
+                            onChange={(e) => setRescheduleDate(e.target.value)}
+                          />
+                          <select
+                            className="select"
+                            style={{ padding: '2px 6px', fontSize: '0.73rem' }}
+                            value={rescheduleSlot}
+                            onChange={(e) => setRescheduleSlot(e.target.value)}
+                          >
+                            {(doctors.find((d) => d.doctor_id === a.doctor_id)?.slots || [
+                              '09:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '02:00 PM', '03:00 PM',
+                            ]).map((s) => (
+                              <option key={s} value={s}>{s}</option>
+                            ))}
+                          </select>
+                          <div style={{ display: 'flex', gap: 4 }}>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-teal"
+                              style={{ padding: '2px 6px', fontSize: '0.7rem' }}
+                              onClick={() => submitReschedule(a.reference_id)}
+                              disabled={loading}
+                            >
+                              Save
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              style={{ padding: '2px 6px', fontSize: '0.7rem' }}
+                              onClick={() => setRescheduleRef(null)}
+                            >
+                              Close
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => startReschedule(a)}
+                            disabled={loading}
+                          >
+                            Reschedule
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            style={{ color: 'var(--brand-accent)' }}
+                            onClick={() => handleCancel(a.reference_id)}
+                            disabled={loading}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )
                     ) : (
                       <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Released</span>
                     )}

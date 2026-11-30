@@ -35,7 +35,7 @@ app = FastAPI(title="Sumitra Hospital GenAI Cloud API", version="1.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -426,12 +426,30 @@ def create_conversation():
 @app.get("/api/v1/appointments/doctors")
 def get_doctors(date: Optional[str] = None):
     docs = hospital_service.list_doctors(date=date)
-    return {"date": date or datetime.now().strftime("%Y-%m-%d"), "doctors": docs}
+    return {
+        "date": date or datetime.now().strftime("%Y-%m-%d"),
+        "doctors": docs,
+        "packages": hospital_service.list_packages(),
+    }
 
 
 @app.get("/api/v1/appointments")
-def list_appointments(doctor_id: Optional[str] = None, date: Optional[str] = None, status: Optional[str] = None):
-    items = hospital_service.list_appointments(doctor_id=doctor_id, date=date, status=status)
+@app.get("/api/v1/appointments/list")
+def list_appointments(
+    doctor_id: Optional[str] = None,
+    date: Optional[str] = None,
+    patient_name: Optional[str] = None,
+    reference_id: Optional[str] = None,
+    status: Optional[str] = None,
+):
+    items = hospital_service.list_appointments(
+        doctor_id=doctor_id,
+        patient_name=patient_name,
+        reference_id=reference_id,
+        status=status,
+    )
+    if date:
+        items = [a for a in items if a.get("date") == date]
     return {"total": len(items), "appointments": items}
 
 
@@ -439,7 +457,7 @@ def list_appointments(doctor_id: Optional[str] = None, date: Optional[str] = Non
 def book_appointment(req: AppointmentBookRequest):
     try:
         booked = hospital_service.book_appointment(
-            doctor_id=req.doctor_id,
+            doctor_query=req.doctor_id,
             patient_name=req.patient_name,
             phone=req.phone,
             date=req.date,
@@ -463,7 +481,9 @@ def cancel_appointment(reference_id: str):
 @app.post("/api/v1/appointments/{reference_id}/reschedule")
 def reschedule_appointment(reference_id: str, req: AppointmentRescheduleRequest):
     try:
-        updated = hospital_service.reschedule_appointment(reference_id, req.date, req.slot)
+        updated = hospital_service.reschedule_appointment(
+            reference_id, new_date=req.date, new_slot=req.slot
+        )
         if not updated:
             raise HTTPException(status_code=404, detail=f"Appointment {reference_id} not found.")
         return {"status": "rescheduled", "appointment": updated}
@@ -482,6 +502,7 @@ def ingestion_sources():
             "location": "data/knowledge_sources",
             "active": True,
             "document_count": len(KB_FILE_HASHES),
+            "chunk_count": len(KB_CHUNKS),
         }
     ]
 
@@ -602,6 +623,7 @@ def medical_ask(req: MedicalAskRequest):
                 "focus": r["focus"],
                 "qtype": r["qtype"],
                 "source": r["source"],
+                "source_name": r["source"],
                 "url": r["url"],
                 "score": round(min(0.99, s / 15.0 + 0.3), 3),
                 "answer_preview": r["answer"][:280],
@@ -681,6 +703,7 @@ def arxiv_search(req: ArxivSearchRequest):
         "query": req.query,
         "results": [
             {
+                "id": r["arxiv_id"],
                 "arxiv_id": r["arxiv_id"],
                 "title": r["title"],
                 "authors": r["authors"],
@@ -712,7 +735,7 @@ def arxiv_chat(req: ArxivChatRequest):
                 "session_id": sid,
                 "answer": f"### {p['title']} (`{p['arxiv_id']}`)\n\n{_summarize_paper(p, req.level)}",
                 "rewritten_query": f"Summarize paper {p['arxiv_id']}: {p['title']}",
-                "papers": [p],
+                "papers": [{"id": p["arxiv_id"], **p}],
             }
 
     rewritten = msg
@@ -720,7 +743,7 @@ def arxiv_chat(req: ArxivChatRequest):
         rewritten = f"{sess['last_topic']} — {msg}"
 
     hits = ARXIV_INDEX.search(rewritten, top_k=req.top_k)
-    papers = [r for _, r in hits]
+    papers = [{"id": r["arxiv_id"], **r} for _, r in hits]
     if papers:
         sess["focus_papers"] = papers
         sess["last_topic"] = rewritten
@@ -744,8 +767,13 @@ def arxiv_paper_summary(arxiv_id: str, level: str = "intermediate"):
     rec = ARXIV_BY_ID.get(arxiv_id)
     if not rec:
         raise HTTPException(status_code=404, detail="Paper not found")
+    concepts = rec.get("concepts", [])
+    datasets = re.findall(r"\b(ImageNet|SQuAD|GLUE|MS MARCO|CIFAR-10|MNIST|PubMed|MIMIC-III|MedQuAD|HotpotQA|WikiQA|BioASQ)\b", rec.get("abstract", ""), re.I)
+    metrics = re.findall(r"\b(F1|BLEU|ROUGE|AUC|AUROC|accuracy|MRR|Recall@\d+|perplexity)\b", rec.get("abstract", ""), re.I)
     return {
+        "id": rec["arxiv_id"],
         "arxiv_id": rec["arxiv_id"],
+        "paper": {"id": rec["arxiv_id"], **rec},
         "title": rec["title"],
         "authors": rec["authors"],
         "year": rec["year"],
@@ -753,7 +781,13 @@ def arxiv_paper_summary(arxiv_id: str, level: str = "intermediate"):
         "level": level,
         "summary": _summarize_paper(rec, level),
         "abstract": rec["abstract"],
-        "concepts": rec.get("concepts", []),
+        "concepts": concepts,
+        "keyphrases": concepts,
+        "keyphrases_mmr": concepts,
+        "extracted": {
+            "datasets": sorted(set(datasets)),
+            "metrics": sorted(set(metrics)),
+        },
     }
 
 
@@ -766,6 +800,7 @@ def arxiv_map(req: ArxivSearchRequest):
         h1 = int(hashlib.md5(r["primary_category"].encode()).hexdigest()[:6], 16) % 100
         h2 = int(hashlib.md5(r["arxiv_id"].encode()).hexdigest()[:6], 16) % 100
         points.append({
+            "id": r["arxiv_id"],
             "arxiv_id": r["arxiv_id"],
             "title": r["title"],
             "year": r["year"],
@@ -880,7 +915,7 @@ async def multilingual_chat(
         "rewritten_query": rewritten_q,
         "was_rewritten": was_rewritten,
         "sentiment": sent,
-        "tone": tone,
+        "tone": {"strategy": tone},
         "handoff_suggested": handoff,
         "active_entities": state["active_entities"],
         "trend": {
@@ -894,8 +929,21 @@ async def multilingual_chat(
 
 @app.post("/api/v1/feedback")
 def record_feedback(req: FeedbackRequest):
-    FEEDBACK_LOG.append(req.model_dump())
-    return {"status": "recorded", "total_feedback": len(FEEDBACK_LOG)}
+    entry = req.model_dump()
+    entry["recorded_at"] = datetime.now(timezone.utc).isoformat()
+    FEEDBACK_LOG.append(entry)
+    return {
+        "status": "recorded",
+        "message_id": req.message_id,
+        "thumbs": req.thumbs,
+        "csat": req.csat,
+        "total_feedback": len(FEEDBACK_LOG),
+    }
+
+
+@app.get("/api/v1/feedback")
+def list_feedback():
+    return {"total": len(FEEDBACK_LOG), "feedback": FEEDBACK_LOG[-50:]}
 
 
 if __name__ == "__main__":

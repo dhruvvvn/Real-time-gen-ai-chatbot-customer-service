@@ -3,7 +3,6 @@
 All queries and UI actions listed below have been tested and verified against both the local full-stack platform (`FastAPI` + `React 19`) and the live Embarko cloud deployment on branch **`Addition-of-actual-data`**.
 
 - **Live Web Portal (Embarko):** https://sumitra-hospital.embarko.app
-- **Live Cloud API (Embarko):** https://sumitra-hospital-api.embarko.app ([Swagger UI](https://sumitra-hospital-api.embarko.app/docs) | [Health Check](https://sumitra-hospital-api.embarko.app/health))
 
 ---
 
@@ -127,7 +126,7 @@ Is Huntington disease inherited?
 ```text
 I have severe crushing chest pain radiating to my left arm and I cannot breathe
 ```
-*(Immediately halts normal generation and displays the critical emergency helpline alert: `108 / 112 / 911`).*
+*(Immediately halts normal generation and displays the critical emergency helpline alert: `1800-000-0108 / 108 / 112`).*
 
 ### C. Personal Dosing / Diagnosis Guardrail
 ```text

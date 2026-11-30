@@ -1,8 +1,8 @@
 # Sumitra Multispecialty Hospital & Research Centre - Patient Care, OPD Doctors & Clinical Operations Guide
 
-## Hospital Overview & Location
-Sumitra Multispecialty Hospital & Research Centre is a 300+ bed NABH and NABL accredited tertiary care hospital located at Great Nag Road, Jagnade Square, Nagpur, Maharashtra – 440009.
-- **24x7 Emergency & Trauma Helpline:** 0712-6699999 / Ambulance: 108
+## Hospital Overview
+Sumitra Multispecialty Hospital & Research Centre is a 300+ bed NABH and NABL accredited tertiary care hospital with modular ICUs, 24x7 trauma services, and integrated digital patient care.
+- **24x7 Emergency & Trauma Helpline:** 1800-000-0108 / Ambulance: 108 / 112
 - **Outpatient Department (OPD) Hours:** Monday to Saturday, 9:00 AM to 7:00 PM
 
 ## Senior Consultants & OPD Doctor Schedule (Doctor 1 to Doctor 8)

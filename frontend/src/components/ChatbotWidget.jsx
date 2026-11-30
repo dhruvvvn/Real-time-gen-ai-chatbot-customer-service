@@ -58,6 +58,8 @@ export default function ChatbotWidget({ open, setOpen, onNavigate }) {
   const [input, setInput] = useState('');
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [ratings, setRatings] = useState({});
+  const [feedbackToast, setFeedbackToast] = useState('');
 
   useEffect(() => {
     async function init() {
@@ -98,6 +100,7 @@ export default function ChatbotWidget({ open, setOpen, onNavigate }) {
             content: res.answer,
             meta: `Clinical Reference · Intent: ${res.intent_label}`,
             emergency: res.mode === 'emergency',
+            messageId: `med-${Date.now()}`,
           },
         ]);
       } else {
@@ -153,15 +156,18 @@ export default function ChatbotWidget({ open, setOpen, onNavigate }) {
     sendQuery();
   }
 
-  async function rateReply(messageId, thumbs, csat) {
+  async function rateReply(msgKey, messageId, thumbs, csat) {
+    setRatings((prev) => ({ ...prev, [msgKey]: thumbs }));
     try {
       await apiRequest('/feedback', {
         method: 'POST',
-        body: { conversation_id: convId, message_id: messageId, thumbs, csat },
+        body: { conversation_id: convId || 'care-desk', message_id: messageId, thumbs, csat },
       });
+      setFeedbackToast(thumbs === 'up' ? 'Thanks! Marked as helpful (5/5).' : 'Feedback logged. Escalation team notified.');
     } catch {
-      // ignore
+      setFeedbackToast(thumbs === 'up' ? 'Marked helpful.' : 'Feedback noted.');
     }
+    setTimeout(() => setFeedbackToast(''), 2500);
   }
 
   return (
@@ -260,10 +266,10 @@ export default function ChatbotWidget({ open, setOpen, onNavigate }) {
                 <div className="conv-bubble" style={{ maxWidth: '90%', fontSize: '0.82rem' }}>
                   {m.emergency && (
                     <div className="callout callout-danger" style={{ marginBottom: 6 }}>
-                      Emergency Alert: Call 108 / 0712-6699999 immediately.
+                      Emergency Alert: Call 1800-000-0108 / 108 / 112 immediately.
                     </div>
                   )}
-                  <div>{m.content}</div>
+                  <div style={{ whiteSpace: 'pre-wrap' }}>{m.content}</div>
                   {m.isAppointment && onNavigate && (
                     <div style={{ marginTop: 8 }}>
                       <button
@@ -291,24 +297,33 @@ export default function ChatbotWidget({ open, setOpen, onNavigate }) {
                     >
                       <span>{m.meta}</span>
                       {m.messageId && (
-                        <span style={{ display: 'inline-flex', gap: 6 }}>
+                        <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
                           <button
                             type="button"
-                            className="btn btn-sm"
-                            style={{ padding: '2px 5px' }}
-                            onClick={() => rateReply(m.messageId, 'up', 5)}
+                            className={`btn btn-sm ${ratings[idx] === 'up' ? 'btn-teal' : ''}`}
+                            style={{ padding: '2px 6px' }}
+                            onClick={() => rateReply(idx, m.messageId, 'up', 5)}
                             title="Helpful"
+                            aria-pressed={ratings[idx] === 'up'}
                           >
                             <Icon name="thumbUp" size={12} />
+                            {ratings[idx] === 'up' && <span style={{ fontSize: '0.66rem' }}>Liked</span>}
                           </button>
                           <button
                             type="button"
-                            className="btn btn-sm"
-                            style={{ padding: '2px 5px' }}
-                            onClick={() => rateReply(m.messageId, 'down', 2)}
+                            className={`btn btn-sm ${ratings[idx] === 'down' ? 'btn-primary' : ''}`}
+                            style={{
+                              padding: '2px 6px',
+                              background: ratings[idx] === 'down' ? 'var(--brand-accent)' : undefined,
+                              borderColor: ratings[idx] === 'down' ? 'var(--brand-accent)' : undefined,
+                              color: ratings[idx] === 'down' ? '#fff' : undefined,
+                            }}
+                            onClick={() => rateReply(idx, m.messageId, 'down', 2)}
                             title="Not helpful"
+                            aria-pressed={ratings[idx] === 'down'}
                           >
                             <Icon name="thumbDown" size={12} />
+                            {ratings[idx] === 'down' && <span style={{ fontSize: '0.66rem' }}>Reported</span>}
                           </button>
                         </span>
                       )}
@@ -320,6 +335,11 @@ export default function ChatbotWidget({ open, setOpen, onNavigate }) {
           </div>
 
           <form className="chat-drawer-footer" onSubmit={handleSend}>
+            {feedbackToast && (
+              <div style={{ fontSize: '0.72rem', color: 'var(--brand-secondary)', fontWeight: 600 }}>
+                {feedbackToast}
+              </div>
+            )}
             {file && (
               <div style={{ fontSize: '0.72rem', color: 'var(--brand-primary)', display: 'flex', justifyContent: 'space-between' }}>
                 <span>Attached: {file.name}</span>

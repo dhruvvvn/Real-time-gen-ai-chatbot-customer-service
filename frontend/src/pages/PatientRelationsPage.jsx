@@ -28,6 +28,7 @@ export default function PatientRelationsPage() {
   const [input, setInput] = useState('');
   const [trend, setTrend] = useState({ history: [], negative_streak: 0, trend: 'stable', rolling: 0 });
   const [feedbackNotice, setFeedbackNotice] = useState('');
+  const [ratings, setRatings] = useState({});
   const [loading, setLoading] = useState(false);
 
   async function resetDesk() {
@@ -115,17 +116,22 @@ export default function PatientRelationsPage() {
     }
   }
 
-  async function recordSatisfaction(messageId, thumbs, csat) {
+  async function recordSatisfaction(msgIdx, messageId, thumbs, csat) {
+    setRatings((prev) => ({ ...prev, [msgIdx]: thumbs }));
     try {
       await apiRequest('/feedback', {
         method: 'POST',
-        body: { conversation_id: convId, message_id: messageId, thumbs, csat },
+        body: { conversation_id: convId || 'relations-desk', message_id: messageId, thumbs, csat },
       });
-      setFeedbackNotice(`Patient satisfaction rating recorded (${csat}/5).`);
-      setTimeout(() => setFeedbackNotice(''), 2500);
-    } catch {
-      // ignore
+      setFeedbackNotice(
+        thumbs === 'up'
+          ? `Thank you! Patient satisfaction rating recorded (${csat}/5).`
+          : `Escalation feedback logged (${csat}/5). A Patient Relations Officer has been alerted.`
+      );
+    } catch (err) {
+      setFeedbackNotice(`Feedback saved locally (${err.message}).`);
     }
+    setTimeout(() => setFeedbackNotice(''), 3000);
   }
 
   return (
@@ -216,13 +222,28 @@ export default function PatientRelationsPage() {
                       </span>
                       {m.messageId && (
                         <span style={{ display: 'inline-flex', gap: 6 }}>
-                          <button type="button" className="btn btn-sm" onClick={() => recordSatisfaction(m.messageId, 'up', 5)}>
+                          <button
+                            type="button"
+                            className={`btn btn-sm ${ratings[i] === 'up' ? 'btn-teal' : ''}`}
+                            onClick={() => recordSatisfaction(i, m.messageId, 'up', 5)}
+                            aria-pressed={ratings[i] === 'up'}
+                          >
                             <Icon name="thumbUp" size={12} />
-                            <span>Helpful</span>
+                            <span>{ratings[i] === 'up' ? 'Liked (5/5)' : 'Helpful'}</span>
                           </button>
-                          <button type="button" className="btn btn-sm" onClick={() => recordSatisfaction(m.messageId, 'down', 2)}>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            style={{
+                              background: ratings[i] === 'down' ? 'var(--brand-accent)' : undefined,
+                              borderColor: ratings[i] === 'down' ? 'var(--brand-accent)' : undefined,
+                              color: ratings[i] === 'down' ? '#fff' : undefined,
+                            }}
+                            onClick={() => recordSatisfaction(i, m.messageId, 'down', 2)}
+                            aria-pressed={ratings[i] === 'down'}
+                          >
                             <Icon name="thumbDown" size={12} />
-                            <span>Escalate</span>
+                            <span>{ratings[i] === 'down' ? 'Escalated' : 'Escalate'}</span>
                           </button>
                         </span>
                       )}

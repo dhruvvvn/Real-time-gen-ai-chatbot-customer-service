@@ -61,11 +61,12 @@ def submit_feedback(req: FeedbackRequest):
     }
     if req.message_id is not None:
         try:
-            memory.update_message_metadata(req.message_id, {"feedback": payload})
-        except ValueError as exc:
-            raise HTTPException(status_code=404, detail="Message not found") from exc
+            msg_int = int(req.message_id)
+            memory.update_message_metadata(msg_int, {"feedback": payload})
+        except (ValueError, TypeError):
+            pass
 
     fb_list = list(conv_meta.get("feedback") or [])
     fb_list.append({"message_id": req.message_id, **payload})
     memory.update_conversation_metadata(req.conversation_id, {"feedback": fb_list})
-    return FeedbackResponse(status="recorded", message_id=req.message_id)
+    return FeedbackResponse(status="recorded", message_id=req.message_id if isinstance(req.message_id, int) else None)

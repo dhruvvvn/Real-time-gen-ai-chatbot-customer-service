@@ -181,7 +181,7 @@ export default function HealthLibraryPage() {
               automatically so patients and staff always read the latest approved revision.
             </p>
             <div className="callout" style={{ margin: 0 }}>
-              <strong>Emergency Helpline:</strong> For urgent admission or ambulance dispatch, call 0712-6699999.
+              <strong>Emergency Helpline:</strong> For urgent admission or ambulance dispatch, call 1800-000-0108 or 108 / 112.
             </div>
           </div>
         </div>
