@@ -1,7 +1,7 @@
 const IS_LOCAL =
   typeof window !== 'undefined' &&
   (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-const CLOUD_ORIGIN = 'https://sumitra-hospital-api.embarko.app';
+const CLOUD_ORIGIN = 'https://embarko-backend.embarko.app';
 const ORIGIN = IS_LOCAL ? 'http://127.0.0.1:8000' : CLOUD_ORIGIN;
 
 const DEFAULT_BASE = import.meta.env.VITE_API_BASE || `${ORIGIN}/api/v1`;

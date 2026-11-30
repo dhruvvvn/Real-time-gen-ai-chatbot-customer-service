@@ -2,7 +2,7 @@
 
 All queries and UI actions listed below have been tested and verified against both the local full-stack platform (`FastAPI` + `React 19`) and the live Embarko cloud deployment on branch **`Addition-of-actual-data`**.
 
-- **Live Web Portal (Embarko):** https://sumitra-hospital.embarko.app
+- **Live Web Portal (Embarko):** https://sumitra-hospital-portal.embarko.app
 
 ---
 

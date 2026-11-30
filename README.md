@@ -3,7 +3,7 @@
 Built by **Dhruv Naxine** during 5-month AI/ML internship.
 
 Live Demo (Embarko):
-- **Web App:** https://sumitra-hospital.embarko.app
+- **Web App:** https://sumitra-hospital-portal.embarko.app
 
 ---
 
@@ -95,7 +95,7 @@ If Ollama or PostgreSQL is not running locally, the backend degrades cleanly ins
 ## Cloud Deployment Notes (Embarko)
 
 Embarko containers cap RAM at 256 MB and do not run local Ollama or PostgreSQL daemons. To host the portal live without rewriting our local setup, we run two Embarko apps:
-1. **`frontend/`** (`https://sumitra-hospital.embarko.app`) — React 19 UI. `frontend/src/api.js` points to `http://127.0.0.1:8000` on localhost and automatically connects to our Embarko cloud API when deployed.
+1. **`frontend/`** (`https://sumitra-hospital-portal.embarko.app`) — React 19 UI. `frontend/src/api.js` points to `http://127.0.0.1:8000` on localhost and automatically connects to our Embarko cloud API when deployed.
 2. **`embarko_backend/`** — Lightweight FastAPI server (~40 MB RAM) using pure-Python BM25 over compact slices of MedQuAD (1,200 records) and arXiv (970 records), SHA-256 knowledge base chunking, safety/NER/sentiment/Hinglish logic, and persistent appointment storage in `DATA_DIR`.
 
 ---
