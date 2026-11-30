@@ -875,7 +875,21 @@ async def multilingual_chat(
         answer = appt_act.answer
     elif file is not None:
         raw = await file.read()
-        answer = f"Received image '{file.filename}' ({max(1, len(raw)//1024)} KB). Grounded hospital/device support is ready for your follow-up question."
+        size_kb = max(1, len(raw) // 1024)
+        fname = file.filename or "uploaded_image"
+        state["last_image"] = f"'{fname}' ({size_kb} KB, {file.content_type or 'image'})"
+        answer = (
+            f"Received image {state['last_image']}.\n\n"
+            f"Note: This live Embarko preview runs inside a lightweight 256 MB cloud container without a GPU or local Ollama runtime, "
+            f"so deep visual reasoning with LLaVA is only available when running the project locally (`startapp.bat` with Ollama `llava:latest`). "
+            f"In this cloud preview, you can still test hospital policies, OPD appointments, MedQuAD clinical references, and arXiv paper search."
+        )
+    elif state.get("last_image") and re.search(r"\b(that image|this image|the image|the photo|the picture|what is in)\b", q, re.I):
+        answer = (
+            f"You previously uploaded {state['last_image']} in this session. "
+            f"Full visual reasoning over uploaded photos runs locally via Ollama `llava:latest` (not available in the 256 MB Embarko preview container). "
+            f"Run the project locally (`startapp.bat`) for complete LLaVA vision analysis."
+        )
     else:
         hits = KB_INDEX.search(rewritten_q, top_k=2) if KB_INDEX else []
         if hits:

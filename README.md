@@ -3,7 +3,9 @@
 Built by **Dhruv Naxine** during 5-month AI/ML internship.
 
 Live Demo (Embarko):
-- **Web App:** https://sumitra-hospital-portal.embarko.app
+- **Web App (Preview Demo):** https://sumitra-hospital-portal.embarko.app
+
+> **Note on the Live Link vs. Local Execution:** The Embarko link above runs inside a lightweight 256 MB RAM cloud container purely as a browser preview demo (using compact datasets and extractive fallbacks). Heavy local models and full indexes — including **Ollama (`llava:latest` for multimodal image reasoning and `mistral:latest`)**, full **PostgreSQL + FAISS** incremental sync, the complete **16,343-record MedQuAD** index, and the full **60,000-paper arXiv CS** index — cannot run inside a 256 MB cloud container. **For full functionality (including real LLaVA image analysis, local LLM generation, and both the React 19 portal and Streamlit interface via `streamlit run ui/app.py`), run this repository locally on your device using `startapp.bat`.**
 
 ---
 
