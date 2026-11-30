@@ -1,6 +1,6 @@
 # Real-Time GenAI Customer Service Chatbot (Sumitra Hospital Portal)
 
-Built by **Dhruv Naxine**, **Toshit Rewatkar**, and **Anshuraj Singh** during our 6-month AI/ML internship.
+Built by **Dhruv Naxine** during 5-month AI/ML internship.
 
 Live Demo (Embarko):
 - **Web App (React 19):** https://sumitra-hospital.embarko.app
